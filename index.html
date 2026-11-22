@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Батырево — Ходи / Езди (v0.4)</title>
+  <title>Батырево — Ходи / Езди (v0.5)</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
     html, body {
@@ -15,7 +15,7 @@
 
     @media screen and (orientation: portrait) {
       #rotate-msg { display: flex !important; }
-      #blocker, #ui, #mobile-controls, canvas { display: none !important; }
+      #blocker, #ui, #mobile-controls, #speedo, canvas { display: none !important; }
     }
 
     #rotate-msg {
@@ -35,6 +35,29 @@
       pointer-events: none; max-width: 220px; z-index: 5;
     }
     #ui b { color: #8f8; }
+
+    /* Спидометр */
+    #speedo {
+      position: absolute; bottom: 18px; left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.65);
+      border: 2px solid rgba(255,255,255,0.25);
+      border-radius: 12px;
+      padding: 6px 16px 8px;
+      color: #eee;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      pointer-events: none;
+      z-index: 6;
+      display: none;
+      min-width: 90px;
+    }
+    #speedo.visible { display: block; }
+    #speedo .val {
+      font-size: 28px; font-weight: 700; line-height: 1.1;
+      color: #8f8;
+    }
+    #speedo .unit { font-size: 11px; opacity: 0.7; margin-top: 1px; }
 
     #blocker {
       position: absolute; inset: 0;
@@ -120,8 +143,13 @@
   </div>
 
   <div id="ui">
-    <div><b>Батырево</b> · v0.4</div>
+    <div><b>Батырево</b> · v0.5</div>
     <div id="status">Иди к Оке</div>
+  </div>
+
+  <div id="speedo">
+    <div class="val" id="speed-val">0</div>
+    <div class="unit">км/ч</div>
   </div>
 
   <div id="mobile-controls">
@@ -165,11 +193,13 @@
     const startText = document.getElementById('start-text');
     const controlsHint = document.getElementById('controls-hint');
     const btnDoor = document.getElementById('btn-door');
+    const speedo = document.getElementById('speedo');
+    const speedVal = document.getElementById('speed-val');
 
     if (isMobile) {
       mobileControls.classList.add('visible');
       startText.textContent = 'Нажми, чтобы начать';
-      controlsHint.innerHTML = 'Стик справа — ходить (макс = бег)<br>Левая зона — смотреть<br>· = присед, двойной тап = прыжок<br>Иконка двери — сесть/выйти';
+      controlsHint.innerHTML = 'Стик справа — ходить/газ (макс = бег)<br>Левая зона — смотреть<br>· = присед, двойной тап = прыжок<br>Иконка двери — сесть/выйти';
     } else {
       controlsHint.textContent = 'WASD · Мышь · E — сесть · Ctrl — присед · Пробел — прыжок';
     }
@@ -402,41 +432,67 @@
     const eyeR = eyeL.clone(); eyeR.position.x = 0.13; player.add(eyeR);
     player.position.set(0, 0, 6); scene.add(player);
 
+    // ===== ОКА =====
     const car = new THREE.Group();
+    // визуальная группа для крена (центр тяжести)
+    const carVisual = new THREE.Group();
+    car.add(carVisual);
+
     const okaBody = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.72, 2.55),
       new THREE.MeshStandardMaterial({ color: 0xf2f2f0, roughness: 0.35, metalness: 0.25 }));
-    okaBody.position.y = 0.52; okaBody.castShadow = true; car.add(okaBody);
+    okaBody.position.y = 0.52; okaBody.castShadow = true; carVisual.add(okaBody);
     const okaCabin = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.68, 1.55),
       new THREE.MeshStandardMaterial({ color: 0xe8e8e6, roughness: 0.35, metalness: 0.2 }));
-    okaCabin.position.set(0, 1.15, -0.15); okaCabin.castShadow = true; car.add(okaCabin);
+    okaCabin.position.set(0, 1.15, -0.15); okaCabin.castShadow = true; carVisual.add(okaCabin);
     const glassMat = new THREE.MeshStandardMaterial({
       color: 0x88aacc, roughness: 0.15, metalness: 0.4, transparent: true, opacity: 0.55
     });
     const windshield = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.55), glassMat);
-    windshield.position.set(0, 1.15, 0.62); windshield.rotation.x = -0.25; car.add(windshield);
+    windshield.position.set(0, 1.15, 0.62); windshield.rotation.x = -0.25; carVisual.add(windshield);
     const rearGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.5), glassMat);
-    rearGlass.position.set(0, 1.15, -0.92); rearGlass.rotation.x = 0.2; rearGlass.rotation.y = Math.PI; car.add(rearGlass);
+    rearGlass.position.set(0, 1.15, -0.92); rearGlass.rotation.x = 0.2; rearGlass.rotation.y = Math.PI; carVisual.add(rearGlass);
     const lightMat = new THREE.MeshStandardMaterial({ color: 0xffffee, emissive: 0x886633, emissiveIntensity: 0.3 });
     const headL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 0.08), lightMat);
-    headL.position.set(-0.45, 0.55, 1.28); car.add(headL);
-    const headR = headL.clone(); headR.position.x = 0.45; car.add(headR);
+    headL.position.set(-0.45, 0.55, 1.28); carVisual.add(headL);
+    const headR = headL.clone(); headR.position.x = 0.45; carVisual.add(headR);
     const tailMat = new THREE.MeshStandardMaterial({ color: 0xaa2222, emissive: 0x441111, emissiveIntensity: 0.2 });
     const tailL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.15, 0.06), tailMat);
-    tailL.position.set(-0.5, 0.55, -1.28); car.add(tailL);
-    const tailR = tailL.clone(); tailR.position.x = 0.5; car.add(tailR);
+    tailL.position.set(-0.5, 0.55, -1.28); carVisual.add(tailL);
+    const tailR = tailL.clone(); tailR.position.x = 0.5; carVisual.add(tailR);
     const bumperMat = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.6 });
     const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.18, 0.2), bumperMat);
-    frontBumper.position.set(0, 0.28, 1.3); car.add(frontBumper);
+    frontBumper.position.set(0, 0.28, 1.3); carVisual.add(frontBumper);
     const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.18, 0.2), bumperMat);
-    rearBumper.position.set(0, 0.28, -1.3); car.add(rearBumper);
+    rearBumper.position.set(0, 0.28, -1.3); carVisual.add(rearBumper);
     const wheelGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.22, 10);
     const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.85 });
+    const wheels = [];
     [[-0.72,0.28,0.85],[0.72,0.28,0.85],[-0.72,0.28,-0.85],[0.72,0.28,-0.85]].forEach(p => {
-      const w = new THREE.Mesh(wheelGeo, wheelMat); w.rotation.z = Math.PI/2; w.position.set(...p); car.add(w);
+      const w = new THREE.Mesh(wheelGeo, wheelMat); w.rotation.z = Math.PI/2; w.position.set(...p); carVisual.add(w); wheels.push(w);
     });
     const grille = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.22, 0.05), new THREE.MeshStandardMaterial({ color: 0x222 }));
-    grille.position.set(0, 0.55, 1.29); car.add(grille);
+    grille.position.set(0, 0.55, 1.29); carVisual.add(grille);
     car.position.set(5, 0, 0); car.rotation.y = Math.PI/2; scene.add(car);
+
+    // ===== ФИЗИКА ОКИ =====
+    // 0–100 км/ч ≈ 8 секунд
+    const CAR = {
+      velocity: 0,          // м/с вдоль оси машины
+      accel: 0,             // текущее ускорение
+      maxSpeed: 36.1,       // ~130 км/ч
+      // сила, чтобы 0→27.78 м/с (100 км/ч) за ~8 сек с учётом сопротивления
+      engineForce: 4.6,     // м/с² при полном газе на низких скоростях
+      brakeForce: 14,       // м/с²
+      drag: 0.015,          // аэро + трение (квадратичное + линейное)
+      rollResist: 0.6,      // постоянное сопротивление
+      steerAngle: 0,        // текущий угол руля (-1..1)
+      maxSteer: 0.85,       // рад (примерно 48°)
+      steerSpeed: 3.2,      // скорость поворота руля
+      // центр тяжести / крен
+      bodyRoll: 0,
+      rollStrength: 0.12,
+      rollReturn: 4.5
+    };
 
     let isPlaying = false;
     let inCar = false;
@@ -593,6 +649,9 @@
         player.position.y = 0;
         yVel = 0;
         isCrouching = false;
+        CAR.velocity = 0;
+        CAR.steerAngle = 0;
+        speedo.classList.remove('visible');
         statusEl.textContent = 'Вышел из Оки';
       } else {
         const dist = player.position.distanceTo(car.position);
@@ -600,6 +659,7 @@
           inCar = true;
           player.visible = false;
           isCrouching = false;
+          speedo.classList.add('visible');
           statusEl.textContent = 'За рулём Оки';
         }
       }
@@ -623,13 +683,93 @@
     const walkSpeed = 5.8;
     const runSpeed = 10.5;
     const crouchSpeed = 2.8;
-    const carSpeed = 21;
-    const carTurnSpeed = 2.05;
     const gravity = 28;
     const jumpForce = 9.0;
 
     const carCamPos = new THREE.Vector3();
     const carCamLook = new THREE.Vector3();
+
+    function updateCarPhysics(dt) {
+      // ввод
+      let throttle = 0;
+      let steerInput = 0;
+
+      if (isMobile) {
+        throttle = -input.moveY;          // вперёд = отрицательный Y стика
+        steerInput = -input.moveX;
+      } else {
+        throttle = Number(key['KeyW']) - Number(key['KeyS']);
+        steerInput = Number(key['KeyA']) - Number(key['KeyD']);
+      }
+
+      // плавный руль
+      const targetSteer = steerInput * CAR.maxSteer;
+      CAR.steerAngle += (targetSteer - CAR.steerAngle) * Math.min(1, CAR.steerSpeed * dt);
+
+      // ускорение / торможение
+      let force = 0;
+      if (throttle > 0.05) {
+        // чем выше скорость, тем меньше тяга (имитация мощности Оки)
+        const speedFactor = 1 - Math.min(1, Math.abs(CAR.velocity) / CAR.maxSpeed);
+        force = throttle * CAR.engineForce * (0.35 + 0.65 * speedFactor);
+      } else if (throttle < -0.05) {
+        // тормоз / задний ход
+        if (CAR.velocity > 0.5) {
+          force = throttle * CAR.brakeForce; // тормоз
+        } else {
+          force = throttle * CAR.engineForce * 0.45; // медленный задний ход
+        }
+      }
+
+      // сопротивление
+      const dragForce = -Math.sign(CAR.velocity) * (CAR.rollResist + CAR.drag * CAR.velocity * CAR.velocity);
+      force += dragForce;
+
+      CAR.velocity += force * dt;
+
+      // ограничение
+      if (CAR.velocity > CAR.maxSpeed) CAR.velocity = CAR.maxSpeed;
+      if (CAR.velocity < -CAR.maxSpeed * 0.35) CAR.velocity = -CAR.maxSpeed * 0.35;
+
+      // очень маленькая скорость → стоп
+      if (Math.abs(CAR.velocity) < 0.08 && Math.abs(throttle) < 0.05) {
+        CAR.velocity = 0;
+      }
+
+      // поворот (зависит от скорости — на высокой скорости руль менее резкий)
+      const speed = Math.abs(CAR.velocity);
+      const steerEff = CAR.steerAngle * (speed < 1 ? speed : 1) * (1 / (1 + speed * 0.07));
+      car.rotation.y += steerEff * (CAR.velocity >= 0 ? 1 : -1) * dt * 2.8;
+
+      // движение
+      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(car.quaternion);
+      const nextPos = car.position.clone().addScaledVector(forward, CAR.velocity * dt);
+
+      // коллизии
+      let blocked = false;
+      for (const c of colliders) {
+        if (nextPos.x > c.minX - 1.05 && nextPos.x < c.maxX + 1.05 &&
+            nextPos.z > c.minZ - 1.05 && nextPos.z < c.maxZ + 1.05) {
+          blocked = true;
+          CAR.velocity *= 0.3; // удар
+          break;
+        }
+      }
+      if (!blocked) car.position.copy(nextPos);
+
+      // крен кузова (центр тяжести)
+      const lateral = steerEff * CAR.velocity * 0.015;
+      CAR.bodyRoll += (lateral * CAR.rollStrength - CAR.bodyRoll) * Math.min(1, CAR.rollReturn * dt);
+      carVisual.rotation.z = THREE.MathUtils.clamp(CAR.bodyRoll, -0.18, 0.18);
+
+      // вращение колёс
+      const wheelRot = CAR.velocity * dt * 3.2;
+      wheels.forEach(w => { w.rotation.x += wheelRot; });
+
+      // спидометр
+      const kmh = Math.abs(CAR.velocity) * 3.6;
+      speedVal.textContent = Math.round(kmh);
+    }
 
     function animate() {
       requestAnimationFrame(animate);
@@ -643,37 +783,22 @@
       updateDoorButton();
 
       if (inCar) {
-        let speed = 0;
-        const forwardInput = isMobile ? -input.moveY : (Number(key['KeyW']) - Number(key['KeyS']));
-        const turnInput = isMobile ? -input.moveX : (Number(key['KeyA']) - Number(key['KeyD']));
+        updateCarPhysics(dt);
 
-        if (Math.abs(forwardInput) > 0.12) speed = forwardInput * carSpeed;
-        if (Math.abs(speed) > 0.4) {
-          car.rotation.y += turnInput * carTurnSpeed * dt * Math.sign(speed || 1);
-        }
-
+        // камера третьего лица
         const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(car.quaternion);
-        const nextPos = car.position.clone().addScaledVector(forward, speed * dt);
-
-        let blocked = false;
-        for (const c of colliders) {
-          if (nextPos.x > c.minX - 1.05 && nextPos.x < c.maxX + 1.05 &&
-              nextPos.z > c.minZ - 1.05 && nextPos.z < c.maxZ + 1.05) {
-            blocked = true; break;
-          }
-        }
-        if (!blocked) car.position.copy(nextPos);
-
-        // настоящая третья персона: выше и дальше сзади + сглаживание
         const desiredCam = car.position.clone();
-        desiredCam.y += 3.2;
-        desiredCam.add(forward.clone().multiplyScalar(-6.4));
-        carCamPos.lerp(desiredCam, 1 - Math.pow(0.0008, dt));
+        desiredCam.y += 3.15;
+        desiredCam.add(forward.clone().multiplyScalar(-6.3));
+        // лёгкий оффсет по крену
+        desiredCam.y += Math.abs(CAR.bodyRoll) * 0.4;
+
+        carCamPos.lerp(desiredCam, 1 - Math.pow(0.0007, dt));
         camera.position.copy(carCamPos);
 
-        const lookTarget = car.position.clone().add(forward.clone().multiplyScalar(5.5));
-        lookTarget.y += 1.15;
-        carCamLook.lerp(lookTarget, 1 - Math.pow(0.0008, dt));
+        const lookTarget = car.position.clone().add(forward.clone().multiplyScalar(5.2));
+        lookTarget.y += 1.1;
+        carCamLook.lerp(lookTarget, 1 - Math.pow(0.0007, dt));
         camera.lookAt(carCamLook);
 
       } else {
