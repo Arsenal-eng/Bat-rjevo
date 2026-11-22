@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Батырево — Ходи / Езди (v0.4)</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #111; font-family: system-ui, -apple-system, sans-serif;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    @media screen and (orientation: portrait) {
+      #rotate-msg { display: flex !important; }
+      #blocker, #ui, #mobile-controls, canvas { display: none !important; }
+    }
+
+    #rotate-msg {
+      display: none; position: absolute; inset: 0;
+      background: #111; color: #eee;
+      align-items: center; justify-content: center;
+      flex-direction: column; z-index: 100;
+      text-align: center; padding: 20px; font-size: 16px;
+    }
+    #rotate-msg span { font-size: 42px; margin-bottom: 12px; }
+
+    #ui {
+      position: absolute; top: 8px; left: 8px;
+      color: #eee; background: rgba(0,0,0,0.55);
+      padding: 6px 10px; border-radius: 8px;
+      font-size: 11px; line-height: 1.35;
+      pointer-events: none; max-width: 220px; z-index: 5;
+    }
+    #ui b { color: #8f8; }
+
+    #blocker {
+      position: absolute; inset: 0;
+      background: rgba(10,12,18,0.88);
+      display: flex; align-items: center; justify-content: center;
+      color: white; z-index: 20;
+    }
+    #blocker .box {
+      text-align: center; background: rgba(0,0,0,0.55);
+      padding: 22px 26px; border-radius: 14px;
+      border: 1px solid #333; max-width: 90vw;
+    }
+    #blocker h1 { font-size: 18px; margin-bottom: 6px; }
+    #blocker p { opacity: 0.85; font-size: 13px; }
+
+    #mobile-controls {
+      position: absolute; inset: 0;
+      pointer-events: none; z-index: 15; display: none;
+    }
+    #mobile-controls.visible { display: block; }
+
+    .joystick-zone {
+      position: absolute; bottom: 24px; right: 18px;
+      width: 130px; height: 130px; pointer-events: auto;
+    }
+    .joystick-base {
+      width: 100%; height: 100%; border-radius: 50%;
+      background: rgba(255,255,255,0.11);
+      border: 2px solid rgba(255,255,255,0.28); position: relative;
+    }
+    .joystick-stick {
+      width: 54px; height: 54px; border-radius: 50%;
+      background: rgba(255,255,255,0.42);
+      border: 2px solid rgba(255,255,255,0.7);
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%); pointer-events: none;
+    }
+
+    .btn {
+      position: absolute; width: 62px; height: 62px;
+      border-radius: 50%; background: rgba(255,255,255,0.16);
+      border: 2px solid rgba(255,255,255,0.38);
+      color: white; font-size: 28px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: auto; user-select: none; -webkit-user-select: none;
+      line-height: 1;
+    }
+    .btn:active, .btn.active {
+      background: rgba(255,255,255,0.36); transform: scale(0.93);
+    }
+    #btn-action-dot { bottom: 36px; left: 22px; }
+
+    #btn-door {
+      position: absolute; bottom: 165px; right: 42px;
+      width: 58px; height: 58px; border-radius: 14px;
+      background: rgba(20,20,20,0.55);
+      border: 2px solid rgba(255,255,255,0.35);
+      display: none; align-items: center; justify-content: center;
+      pointer-events: auto;
+    }
+    #btn-door.visible { display: flex; }
+    #btn-door:active { background: rgba(60,60,60,0.7); transform: scale(0.94); }
+    #btn-door svg { width: 32px; height: 32px; }
+
+    #look-zone {
+      position: absolute; top: 0; left: 0;
+      width: 62%; height: 75%; pointer-events: auto;
+    }
+  </style>
+</head>
+<body>
+  <div id="rotate-msg">
+    <span>📱↔️</span>
+    <div>Поверни телефон<br>в горизонтальный режим</div>
+  </div>
+
+  <div id="blocker">
+    <div class="box">
+      <h1>пгт Батырево</h1>
+      <p id="start-text">Нажми, чтобы начать</p>
+      <p style="margin-top:10px;font-size:12px;opacity:0.7" id="controls-hint">Загрузка...</p>
+    </div>
+  </div>
+
+  <div id="ui">
+    <div><b>Батырево</b> · v0.4</div>
+    <div id="status">Иди к Оке</div>
+  </div>
+
+  <div id="mobile-controls">
+    <div id="look-zone"></div>
+    <div class="btn" id="btn-action-dot">·</div>
+    <div id="btn-door" title="Сесть / Выйти">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4 6h12c1.1 0 2 .9 2 2v10H4V6z" fill="none" stroke="#eee" stroke-width="1.6"/>
+        <path d="M16 8h3l2 3v7h-5V8z" fill="none" stroke="#eee" stroke-width="1.6"/>
+        <circle cx="7.5" cy="16.5" r="1.3" fill="#eee"/>
+        <circle cx="17.5" cy="16.5" r="1.3" fill="#eee"/>
+        <path d="M6 10h6" stroke="#eee" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="joystick-zone" id="joystick-zone">
+      <div class="joystick-base">
+        <div class="joystick-stick" id="joystick-stick"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+                     ('ontouchstart' in window && window.innerWidth < 1000);
+
+    const mobileControls = document.getElementById('mobile-controls');
+    const blocker = document.getElementById('blocker');
+    const statusEl = document.getElementById('status');
+    const startText = document.getElementById('start-text');
+    const controlsHint = document.getElementById('controls-hint');
+    const btnDoor = document.getElementById('btn-door');
+
+    if (isMobile) {
+      mobileControls.classList.add('visible');
+      startText.textContent = 'Нажми, чтобы начать';
+      controlsHint.innerHTML = 'Стик справа — ходить (макс = бег)<br>Левая зона — смотреть<br>· = присед, двойной тап = прыжок<br>Иконка двери — сесть/выйти';
+    } else {
+      controlsHint.textContent = 'WASD · Мышь · E — сесть · Ctrl — присед · Пробел — прыжок';
+    }
+
+    async function lockLandscape() {
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape');
+        }
+      } catch (e) {}
+    }
+    lockLandscape();
+    window.addEventListener('orientationchange', lockLandscape);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87a0c0);
+    scene.fog = new THREE.Fog(0x87a0c0, 70, 240);
+
+    const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.1, 400);
+    camera.position.set(0, 1.55, 10);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
+    renderer.shadowMap.enabled = !isMobile;
+    if (!isMobile) renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+
+    const hemi = new THREE.HemisphereLight(0xddeeff, 0x445566, 0.9);
+    scene.add(hemi);
+    const sun = new THREE.DirectionalLight(0xfff5e0, 1.1);
+    sun.position.set(35, 50, 15);
+    if (!isMobile) {
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(1024, 1024);
+      sun.shadow.camera.near = 5;
+      sun.shadow.camera.far = 120;
+      sun.shadow.camera.left = -50;
+      sun.shadow.camera.right = 50;
+      sun.shadow.camera.top = 50;
+      sun.shadow.camera.bottom = -50;
+    }
+    scene.add(sun);
+
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(300, 300),
+      new THREE.MeshStandardMaterial({ color: 0x4a7c3f, roughness: 0.92 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    function makeRoad(w, l, x, z, rot = 0) {
+      const road = new THREE.Mesh(new THREE.PlaneGeometry(w, l),
+        new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.95 }));
+      road.rotation.x = -Math.PI / 2;
+      road.position.set(x, 0.02, z);
+      road.rotation.z = rot;
+      road.receiveShadow = true;
+      scene.add(road);
+      const line = new THREE.Mesh(new THREE.PlaneGeometry(0.12, l * 0.85),
+        new THREE.MeshBasicMaterial({ color: 0xcccc44 }));
+      line.rotation.x = -Math.PI / 2;
+      line.position.set(x, 0.03, z);
+      line.rotation.z = rot;
+      scene.add(line);
+    }
+    makeRoad(9, 160, 0, 0);
+    makeRoad(7, 100, 0, 0, Math.PI / 2);
+
+    const matKhrush = new THREE.MeshStandardMaterial({ color: 0xd8cbb8, roughness: 0.55, metalness: 0.08 });
+    const matKhrushAlt = new THREE.MeshStandardMaterial({ color: 0xc4b5a0, roughness: 0.55, metalness: 0.08 });
+    const matHouse = new THREE.MeshStandardMaterial({ color: 0xe8dcc8, roughness: 0.48, metalness: 0.05 });
+    const matRoof = new THREE.MeshStandardMaterial({ color: 0x7a4030, roughness: 0.65, metalness: 0.1 });
+    const matShop = new THREE.MeshStandardMaterial({ color: 0xf0eae0, roughness: 0.4, metalness: 0.12 });
+    const matStation = new THREE.MeshStandardMaterial({ color: 0xc5ced8, roughness: 0.45, metalness: 0.15 });
+    const matTire = new THREE.MeshStandardMaterial({ color: 0x666666, roughness: 0.7, metalness: 0.05 });
+    const matWindow = new THREE.MeshStandardMaterial({
+      color: 0xa8c8e8, roughness: 0.25, metalness: 0.3, transparent: true, opacity: 0.75
+    });
+
+    const colliders = [];
+    function addBoxCollider(x, z, w, d, h = 10) {
+      colliders.push({
+        minX: x - w/2, maxX: x + w/2,
+        minZ: z - d/2, maxZ: z + d/2,
+        minY: 0, maxY: h
+      });
+    }
+    function resolveCollisions(pos, radius = 0.42) {
+      let px = pos.x, pz = pos.z;
+      for (const c of colliders) {
+        const minX = c.minX - radius, maxX = c.maxX + radius;
+        const minZ = c.minZ - radius, maxZ = c.maxZ + radius;
+        if (px > minX && px < maxX && pz > minZ && pz < maxZ) {
+          const dxLeft = px - minX, dxRight = maxX - px;
+          const dzNear = pz - minZ, dzFar = maxZ - pz;
+          const minDx = Math.min(dxLeft, dxRight);
+          const minDz = Math.min(dzNear, dzFar);
+          if (minDx < minDz) {
+            if (dxLeft < dxRight) px = minX; else px = maxX;
+          } else {
+            if (dzNear < dzFar) pz = minZ; else pz = maxZ;
+          }
+        }
+      }
+      pos.x = px; pos.z = pz;
+    }
+
+    function createKhrushchevka(x, z, floors = 5, width = 13, depth = 9) {
+      const lod = new THREE.LOD();
+      const h = floors * 2.7;
+      const high = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(width, h, depth), matKhrush);
+      body.position.y = h/2; body.castShadow = true; high.add(body);
+      for (let f = 0; f < floors; f++) {
+        for (let i = -2; i <= 2; i++) {
+          const w = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 1.25), matWindow);
+          w.position.set(i*2.15, 1.25 + f*2.7, depth/2 + 0.02);
+          high.add(w);
+        }
+      }
+      lod.addLevel(high, 0);
+      const mid = new THREE.Mesh(new THREE.BoxGeometry(width, h, depth), matKhrushAlt);
+      mid.position.y = h/2; lod.addLevel(mid, 40);
+      const low = new THREE.Mesh(new THREE.BoxGeometry(width*0.96, h, depth*0.96),
+        new THREE.MeshStandardMaterial({ color: 0xb0a090, roughness: 0.6 }));
+      low.position.y = h/2; lod.addLevel(low, 80);
+      lod.position.set(x, 0, z); scene.add(lod);
+      addBoxCollider(x, z, width, depth, h);
+    }
+
+    function createVillageHouse(x, z, rot = 0) {
+      const lod = new THREE.LOD();
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(6.5, 3.0, 5.5), matHouse);
+      base.position.y = 1.5; base.castShadow = true; g.add(base);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(5.0, 2.0, 4), matRoof);
+      roof.position.y = 3.9; roof.rotation.y = Math.PI/4; g.add(roof);
+      const door = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.9, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0x5c3a22, roughness: 0.6 }));
+      door.position.set(0, 0.95, 2.8); g.add(door);
+      lod.addLevel(g, 0);
+      const simple = new THREE.Mesh(new THREE.BoxGeometry(6.5, 4.2, 5.5), matHouse);
+      simple.position.y = 2.1; lod.addLevel(simple, 45);
+      lod.position.set(x, 0, z); lod.rotation.y = rot; scene.add(lod);
+      const cW = Math.abs(Math.cos(rot))*6.5 + Math.abs(Math.sin(rot))*5.5;
+      const cD = Math.abs(Math.sin(rot))*6.5 + Math.abs(Math.cos(rot))*5.5;
+      addBoxCollider(x, z, cW, cD, 5);
+    }
+
+    function createShop(x, z, labelColor = 0x2a6, width = 8.5) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(width, 4.0, 6.5), matShop);
+      body.position.y = 2.0; body.castShadow = true; g.add(body);
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(width*0.8, 1.0, 0.18),
+        new THREE.MeshStandardMaterial({ color: labelColor, roughness: 0.35, metalness: 0.2 }));
+      sign.position.set(0, 3.4, 3.35); g.add(sign);
+      const glass = new THREE.Mesh(new THREE.PlaneGeometry(width*0.65, 2.0), matWindow);
+      glass.position.set(0, 1.7, 3.26); g.add(glass);
+      g.position.set(x, 0, z); scene.add(g);
+      addBoxCollider(x, z, width, 6.5, 4.5);
+    }
+
+    function createStation(x, z) {
+      const g = new THREE.Group();
+      const main = new THREE.Mesh(new THREE.BoxGeometry(24, 5.5, 12), matStation);
+      main.position.y = 2.75; main.castShadow = true; g.add(main);
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(28, 0.35, 15),
+        new THREE.MeshStandardMaterial({ color: 0x556677, roughness: 0.5, metalness: 0.2 }));
+      canopy.position.y = 5.9; g.add(canopy);
+      for (let i = -1; i <= 1; i++) {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 5.5, 8),
+          new THREE.MeshStandardMaterial({ color: 0x99aabb, roughness: 0.4, metalness: 0.25 }));
+        col.position.set(i*8, 2.75, 7); g.add(col);
+      }
+      const board = new THREE.Mesh(new THREE.BoxGeometry(9, 1.2, 0.2),
+        new THREE.MeshStandardMaterial({ color: 0x2a5a9a, roughness: 0.4 }));
+      board.position.set(0, 4.8, 6.2); g.add(board);
+      g.position.set(x, 0, z); scene.add(g);
+      addBoxCollider(x, z, 24, 12, 7);
+    }
+
+    function createTireShop(x, z) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(11, 4.2, 8), matTire);
+      body.position.y = 2.1; body.castShadow = true; g.add(body);
+      const open = new THREE.Mesh(new THREE.BoxGeometry(4.5, 3.0, 0.25), new THREE.MeshBasicMaterial({ color: 0x222 }));
+      open.position.set(0, 1.7, 4.15); g.add(open);
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(8, 1.15, 0.2),
+        new THREE.MeshStandardMaterial({ color: 0xdd4400, roughness: 0.4, metalness: 0.15 }));
+      sign.position.set(0, 3.7, 4.2); g.add(sign);
+      for (let i = 0; i < 4; i++) {
+        const tire = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.2, 6, 12),
+          new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.8 }));
+        tire.position.set(-3.5 + i*1.2, 0.5, 5.0); tire.rotation.x = Math.PI/2; g.add(tire);
+      }
+      g.position.set(x, 0, z); scene.add(g);
+      addBoxCollider(x, z, 11, 8, 5);
+    }
+
+    createStation(0, -48);
+    createTireShop(20, -22);
+    createShop(-16, 16, 0x228833, 9);
+    createShop(-16, 28, 0x3355aa, 8);
+    createShop(16, 16, 0xaa5533, 7.5);
+    createShop(16, 29, 0x228833, 8);
+    createKhrushchevka(-25, -12, 5, 14, 9);
+    createKhrushchevka(-25, 6, 5, 13, 9);
+    createKhrushchevka(25, -8, 4, 13, 9);
+    createKhrushchevka(25, 12, 5, 12, 8);
+    createKhrushchevka(-32, 32, 5, 13, 9);
+    createVillageHouse(-11, 44, 0.15);
+    createVillageHouse(7, 48, -0.25);
+    createVillageHouse(22, 44, 0.1);
+    createVillageHouse(-22, 50, -0.1);
+    createVillageHouse(32, -35, 0.3);
+    createVillageHouse(-36, -30, -0.2);
+    createVillageHouse(38, 4, 0.1);
+    createVillageHouse(-38, 12, -0.15);
+
+    const player = new THREE.Group();
+    const capsuleGeo = new THREE.CapsuleGeometry(0.36, 1.05, 4, 10);
+    const capsuleMat = new THREE.MeshStandardMaterial({ color: 0x4a9eff, roughness: 0.4, metalness: 0.1 });
+    const bodyMesh = new THREE.Mesh(capsuleGeo, capsuleMat);
+    bodyMesh.position.y = 0.9; bodyMesh.castShadow = true; player.add(bodyMesh);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111 });
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), eyeMat);
+    eyeL.position.set(-0.13, 1.2, 0.3); player.add(eyeL);
+    const eyeR = eyeL.clone(); eyeR.position.x = 0.13; player.add(eyeR);
+    player.position.set(0, 0, 6); scene.add(player);
+
+    const car = new THREE.Group();
+    const okaBody = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.72, 2.55),
+      new THREE.MeshStandardMaterial({ color: 0xf2f2f0, roughness: 0.35, metalness: 0.25 }));
+    okaBody.position.y = 0.52; okaBody.castShadow = true; car.add(okaBody);
+    const okaCabin = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.68, 1.55),
+      new THREE.MeshStandardMaterial({ color: 0xe8e8e6, roughness: 0.35, metalness: 0.2 }));
+    okaCabin.position.set(0, 1.15, -0.15); okaCabin.castShadow = true; car.add(okaCabin);
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0x88aacc, roughness: 0.15, metalness: 0.4, transparent: true, opacity: 0.55
+    });
+    const windshield = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.55), glassMat);
+    windshield.position.set(0, 1.15, 0.62); windshield.rotation.x = -0.25; car.add(windshield);
+    const rearGlass = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.5), glassMat);
+    rearGlass.position.set(0, 1.15, -0.92); rearGlass.rotation.x = 0.2; rearGlass.rotation.y = Math.PI; car.add(rearGlass);
+    const lightMat = new THREE.MeshStandardMaterial({ color: 0xffffee, emissive: 0x886633, emissiveIntensity: 0.3 });
+    const headL = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 0.08), lightMat);
+    headL.position.set(-0.45, 0.55, 1.28); car.add(headL);
+    const headR = headL.clone(); headR.position.x = 0.45; car.add(headR);
+    const tailMat = new THREE.MeshStandardMaterial({ color: 0xaa2222, emissive: 0x441111, emissiveIntensity: 0.2 });
+    const tailL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.15, 0.06), tailMat);
+    tailL.position.set(-0.5, 0.55, -1.28); car.add(tailL);
+    const tailR = tailL.clone(); tailR.position.x = 0.5; car.add(tailR);
+    const bumperMat = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.6 });
+    const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.18, 0.2), bumperMat);
+    frontBumper.position.set(0, 0.28, 1.3); car.add(frontBumper);
+    const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.18, 0.2), bumperMat);
+    rearBumper.position.set(0, 0.28, -1.3); car.add(rearBumper);
+    const wheelGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.22, 10);
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.85 });
+    [[-0.72,0.28,0.85],[0.72,0.28,0.85],[-0.72,0.28,-0.85],[0.72,0.28,-0.85]].forEach(p => {
+      const w = new THREE.Mesh(wheelGeo, wheelMat); w.rotation.z = Math.PI/2; w.position.set(...p); car.add(w);
+    });
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.22, 0.05), new THREE.MeshStandardMaterial({ color: 0x222 }));
+    grille.position.set(0, 0.55, 1.29); car.add(grille);
+    car.position.set(5, 0, 0); car.rotation.y = Math.PI/2; scene.add(car);
+
+    let isPlaying = false;
+    let inCar = false;
+    let yVel = 0;
+    let canJump = true;
+    let isCrouching = false;
+    let lastTapTime = 0;
+    const DOUBLE_TAP_MS = 280;
+
+    const input = { moveX: 0, moveY: 0, jump: false };
+
+    const controls = new PointerLockControls(camera, document.body);
+
+    blocker.addEventListener('click', () => {
+      if (isMobile) {
+        isPlaying = true;
+        blocker.style.display = 'none';
+        lockLandscape();
+      } else {
+        controls.lock();
+      }
+    });
+    controls.addEventListener('lock', () => { isPlaying = true; blocker.style.display = 'none'; });
+    controls.addEventListener('unlock', () => {
+      if (!isMobile) { isPlaying = false; blocker.style.display = 'flex'; }
+    });
+
+    const key = {};
+    window.addEventListener('keydown', e => {
+      key[e.code] = true;
+      if (e.code === 'KeyE') tryEnterExitCar();
+      if (e.code === 'Space') input.jump = true;
+      if (e.code === 'ControlLeft' || e.code === 'ControlRight') isCrouching = true;
+    });
+    window.addEventListener('keyup', e => {
+      key[e.code] = false;
+      if (e.code === 'Space') input.jump = false;
+      if (e.code === 'ControlLeft' || e.code === 'ControlRight') isCrouching = false;
+    });
+
+    const joyZone = document.getElementById('joystick-zone');
+    const joyStick = document.getElementById('joystick-stick');
+    let joyActive = false, joyId = null;
+    const joyRadius = 48;
+
+    function handleJoyStart(e) {
+      e.preventDefault();
+      const t = e.changedTouches ? e.changedTouches[0] : e;
+      joyActive = true; joyId = t.identifier ?? 'mouse';
+      updateJoy(t.clientX, t.clientY);
+    }
+    function handleJoyMove(e) {
+      if (!joyActive) return;
+      e.preventDefault();
+      const touches = e.changedTouches || [e];
+      for (const t of touches) {
+        if ((t.identifier ?? 'mouse') === joyId) { updateJoy(t.clientX, t.clientY); break; }
+      }
+    }
+    function handleJoyEnd(e) {
+      const touches = e.changedTouches || [e];
+      for (const t of touches) {
+        if ((t.identifier ?? 'mouse') === joyId) {
+          joyActive = false; joyId = null;
+          input.moveX = 0; input.moveY = 0;
+          joyStick.style.transform = 'translate(-50%, -50%)';
+        }
+      }
+    }
+    function updateJoy(cx, cy) {
+      const rect = joyZone.getBoundingClientRect();
+      const centerX = rect.left + rect.width/2;
+      const centerY = rect.top + rect.height/2;
+      let dx = cx - centerX, dy = cy - centerY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > joyRadius) { dx = dx/dist*joyRadius; dy = dy/dist*joyRadius; }
+      joyStick.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      input.moveX = dx / joyRadius;
+      input.moveY = dy / joyRadius;
+    }
+    joyZone.addEventListener('touchstart', handleJoyStart, { passive: false });
+    joyZone.addEventListener('touchmove', handleJoyMove, { passive: false });
+    joyZone.addEventListener('touchend', handleJoyEnd, { passive: false });
+    joyZone.addEventListener('touchcancel', handleJoyEnd, { passive: false });
+
+    const lookZone = document.getElementById('look-zone');
+    let lookActive = false, lookId = null, lastLookX = 0, lastLookY = 0;
+    const lookSens = 0.0042;
+    let eulerY = 0, eulerX = 0;
+
+    lookZone.addEventListener('touchstart', e => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      lookActive = true; lookId = t.identifier;
+      lastLookX = t.clientX; lastLookY = t.clientY;
+    }, { passive: false });
+    lookZone.addEventListener('touchmove', e => {
+      if (!lookActive) return;
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier === lookId) {
+          eulerY -= (t.clientX - lastLookX) * lookSens;
+          eulerX -= (t.clientY - lastLookY) * lookSens;
+          eulerX = Math.max(-1.35, Math.min(1.35, eulerX));
+          lastLookX = t.clientX; lastLookY = t.clientY;
+          break;
+        }
+      }
+    }, { passive: false });
+    lookZone.addEventListener('touchend', e => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === lookId) { lookActive = false; lookId = null; }
+      }
+    }, { passive: false });
+
+    const btnDot = document.getElementById('btn-action-dot');
+    btnDot.addEventListener('touchstart', e => {
+      e.preventDefault();
+      btnDot.classList.add('active');
+      const now = performance.now();
+      if (now - lastTapTime < DOUBLE_TAP_MS) {
+        input.jump = true;
+        isCrouching = false;
+        lastTapTime = 0;
+      } else {
+        isCrouching = true;
+        lastTapTime = now;
+      }
+    }, { passive: false });
+    btnDot.addEventListener('touchend', e => {
+      e.preventDefault();
+      btnDot.classList.remove('active');
+      isCrouching = false;
+      input.jump = false;
+    }, { passive: false });
+    btnDot.addEventListener('touchcancel', () => {
+      btnDot.classList.remove('active');
+      isCrouching = false;
+      input.jump = false;
+    });
+
+    btnDoor.addEventListener('touchstart', e => {
+      e.preventDefault();
+      tryEnterExitCar();
+    }, { passive: false });
+
+    function tryEnterExitCar() {
+      if (inCar) {
+        inCar = false;
+        player.visible = true;
+        player.position.copy(car.position);
+        const right = new THREE.Vector3(1, 0, 0).applyQuaternion(car.quaternion);
+        player.position.addScaledVector(right, 1.9);
+        player.position.y = 0;
+        yVel = 0;
+        isCrouching = false;
+        statusEl.textContent = 'Вышел из Оки';
+      } else {
+        const dist = player.position.distanceTo(car.position);
+        if (dist < 2.8) {
+          inCar = true;
+          player.visible = false;
+          isCrouching = false;
+          statusEl.textContent = 'За рулём Оки';
+        }
+      }
+    }
+
+    function updateDoorButton() {
+      if (!isMobile || !isPlaying) {
+        btnDoor.classList.remove('visible');
+        return;
+      }
+      if (inCar) {
+        btnDoor.classList.add('visible');
+        return;
+      }
+      const dist = player.position.distanceTo(car.position);
+      if (dist < 2.8) btnDoor.classList.add('visible');
+      else btnDoor.classList.remove('visible');
+    }
+
+    const clock = new THREE.Clock();
+    const walkSpeed = 5.8;
+    const runSpeed = 10.5;
+    const crouchSpeed = 2.8;
+    const carSpeed = 21;
+    const carTurnSpeed = 2.05;
+    const gravity = 28;
+    const jumpForce = 9.0;
+
+    const carCamPos = new THREE.Vector3();
+    const carCamLook = new THREE.Vector3();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (!isPlaying) {
+        renderer.render(scene, camera);
+        return;
+      }
+
+      updateDoorButton();
+
+      if (inCar) {
+        let speed = 0;
+        const forwardInput = isMobile ? -input.moveY : (Number(key['KeyW']) - Number(key['KeyS']));
+        const turnInput = isMobile ? -input.moveX : (Number(key['KeyA']) - Number(key['KeyD']));
+
+        if (Math.abs(forwardInput) > 0.12) speed = forwardInput * carSpeed;
+        if (Math.abs(speed) > 0.4) {
+          car.rotation.y += turnInput * carTurnSpeed * dt * Math.sign(speed || 1);
+        }
+
+        const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(car.quaternion);
+        const nextPos = car.position.clone().addScaledVector(forward, speed * dt);
+
+        let blocked = false;
+        for (const c of colliders) {
+          if (nextPos.x > c.minX - 1.05 && nextPos.x < c.maxX + 1.05 &&
+              nextPos.z > c.minZ - 1.05 && nextPos.z < c.maxZ + 1.05) {
+            blocked = true; break;
+          }
+        }
+        if (!blocked) car.position.copy(nextPos);
+
+        // настоящая третья персона: выше и дальше сзади + сглаживание
+        const desiredCam = car.position.clone();
+        desiredCam.y += 3.2;
+        desiredCam.add(forward.clone().multiplyScalar(-6.4));
+        carCamPos.lerp(desiredCam, 1 - Math.pow(0.0008, dt));
+        camera.position.copy(carCamPos);
+
+        const lookTarget = car.position.clone().add(forward.clone().multiplyScalar(5.5));
+        lookTarget.y += 1.15;
+        carCamLook.lerp(lookTarget, 1 - Math.pow(0.0008, dt));
+        camera.lookAt(carCamLook);
+
+      } else {
+        let mx = 0, mz = 0;
+        if (isMobile) {
+          mx = input.moveX;
+          mz = input.moveY;
+        } else {
+          mx = Number(key['KeyD']) - Number(key['KeyA']);
+          mz = Number(key['KeyS']) - Number(key['KeyW']);
+        }
+
+        const stickMag = Math.hypot(mx, mz);
+        if (stickMag > 1) { mx /= stickMag; mz /= stickMag; }
+
+        const isRunning = isMobile ? (stickMag > 0.82) : (key['ShiftLeft'] || key['ShiftRight']);
+        let speed = walkSpeed;
+        if (isCrouching) speed = crouchSpeed;
+        else if (isRunning) speed = runSpeed;
+
+        const eyeHeight = isCrouching ? 0.95 : 1.55;
+
+        if (isMobile) {
+          const forward = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0,1,0), eulerY);
+          const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0,1,0), eulerY);
+
+          const next = player.position.clone();
+          next.addScaledVector(forward, -mz * speed * dt);
+          next.addScaledVector(right, mx * speed * dt);
+          resolveCollisions(next, 0.42);
+          player.position.x = next.x;
+          player.position.z = next.z;
+
+          if (input.jump && canJump && !isCrouching) {
+            yVel = jumpForce;
+            canJump = false;
+            input.jump = false;
+          }
+          yVel -= gravity * dt;
+          player.position.y += yVel * dt;
+          if (player.position.y <= 0) {
+            player.position.y = 0;
+            yVel = 0;
+            canJump = true;
+          }
+
+          camera.position.x = player.position.x;
+          camera.position.z = player.position.z;
+          camera.position.y = player.position.y + eyeHeight;
+
+          camera.rotation.order = 'YXZ';
+          camera.rotation.y = eulerY;
+          camera.rotation.x = eulerX;
+
+          if (Math.abs(mx) > 0.08 || Math.abs(mz) > 0.08) {
+            player.rotation.y = eulerY + Math.atan2(mx, -mz);
+          } else {
+            player.rotation.y = eulerY;
+          }
+
+          bodyMesh.scale.y = isCrouching ? 0.65 : 1;
+          bodyMesh.position.y = isCrouching ? 0.58 : 0.9;
+
+        } else {
+          const direction = new THREE.Vector3();
+          direction.z = Number(key['KeyW']) - Number(key['KeyS']);
+          direction.x = Number(key['KeyD']) - Number(key['KeyA']);
+          direction.normalize();
+
+          const move = new THREE.Vector3();
+          if (key['KeyW'] || key['KeyS']) move.z -= direction.z * speed * dt;
+          if (key['KeyA'] || key['KeyD']) move.x -= direction.x * speed * dt;
+
+          controls.moveRight(-move.x);
+          controls.moveForward(-move.z);
+
+          const p = new THREE.Vector3(camera.position.x, 0, camera.position.z);
+          resolveCollisions(p, 0.42);
+          camera.position.x = p.x;
+          camera.position.z = p.z;
+
+          if ((key['Space'] || input.jump) && canJump && !isCrouching) {
+            yVel = jumpForce;
+            canJump = false;
+            input.jump = false;
+          }
+          yVel -= gravity * dt;
+          camera.position.y += yVel * dt;
+          if (camera.position.y < eyeHeight) {
+            camera.position.y = eyeHeight;
+            yVel = 0;
+            canJump = true;
+          } else {
+            camera.position.y += (eyeHeight - camera.position.y) * Math.min(1, 10 * dt);
+          }
+
+          player.position.x = camera.position.x;
+          player.position.z = camera.position.z;
+          player.position.y = Math.max(0, camera.position.y - eyeHeight);
+
+          const lookDir = new THREE.Vector3();
+          camera.getWorldDirection(lookDir);
+          lookDir.y = 0;
+          if (lookDir.lengthSq() > 0.001) {
+            player.rotation.y = Math.atan2(lookDir.x, lookDir.z);
+          }
+
+          bodyMesh.scale.y = isCrouching ? 0.65 : 1;
+          bodyMesh.position.y = isCrouching ? 0.58 : 0.9;
+        }
+      }
+
+      scene.traverse(obj => { if (obj.isLOD) obj.update(camera); });
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
+    document.addEventListener('touchmove', e => {
+      if (e.target.closest('#mobile-controls') || e.target === renderer.domElement) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+  </script>
+</body>
+</html>
