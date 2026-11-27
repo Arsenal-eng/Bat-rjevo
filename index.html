@@ -1049,17 +1049,16 @@ function updateFurniture(dt) {
         if (b.fuel < 0) b.fuel = 0;
       }
       if (!b.light) {
-        b.light = new THREE.PointLight(0xffaa44, 0, 36, 1.4);
+        b.light = new THREE.PointLight(0xffb060, 0, 16, 1.6);
         b.mesh.add(b.light);
-        b.light.position.set(0, 1.2, 0);
-        // второй источник — шире и мягче
-        b.light2 = new THREE.PointLight(0xff6600, 0, 22, 1.2);
+        b.light.position.set(0, 1.1, 0);
+        b.light2 = new THREE.PointLight(0xff7722, 0, 10, 1.4);
         b.mesh.add(b.light2);
-        b.light2.position.set(0, 0.9, 0);
+        b.light2.position.set(0, 0.85, 0);
       }
       const on = b.fuel > 0;
-      b.light.intensity = on ? 8.5 : 0;
-      b.light2.intensity = on ? 4.0 : 0;
+      b.light.intensity = on ? 2.2 : 0;
+      b.light2.intensity = on ? 1.0 : 0;
       const flame = b.mesh.getObjectByName('flame');
       const flame2 = b.mesh.getObjectByName('flame2');
       if (flame) flame.visible = on;
@@ -1180,16 +1179,16 @@ function makeBuildGeo(kind) {
     return g;
   }
   if (kind === 'door') {
-    // стена с дверным проёмом (снизу открыто)
+    // стена с дверным проёмом (высокий, почти во всю стену)
     const g = new THREE.Group();
-    const sideW = 0.65;
+    const sideW = 0.45;
     const gap = GRID - sideW * 2;
     const side = new THREE.BoxGeometry(sideW, WALL_H, 0.22);
     const left = new THREE.Mesh(side);
     left.position.set(-GRID / 2 + sideW / 2, WALL_H / 2, 0);
     const right = new THREE.Mesh(side);
     right.position.set(GRID / 2 - sideW / 2, WALL_H / 2, 0);
-    const topH = 0.65;
+    const topH = 0.4;
     const top = new THREE.Mesh(new THREE.BoxGeometry(gap, topH, 0.22));
     top.position.set(0, WALL_H - topH / 2, 0);
     g.add(left, right, top);
@@ -1259,37 +1258,31 @@ function makeBuildGeo(kind) {
     return g;
   }
   if (kind === 'swing_door') {
+    // под широкий проём: gap ≈ GRID - 0.9, высота ≈ WALL_H - 0.4
     const g = new THREE.Group();
-    const dw = GRID - 1.4, dh = WALL_H - 0.7;
-    // основная панель
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(dw, dh, 0.08));
+    const dw = GRID - 1.0; // ~3.0
+    const dh = WALL_H - 0.45; // ~2.95
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(dw, dh, 0.09));
     panel.position.set(dw / 2, dh / 2, 0);
     g.add(panel);
     // филёнки
-    const inset = new THREE.Mesh(new THREE.BoxGeometry(dw * 0.35, dh * 0.35, 0.04));
-    inset.position.set(dw * 0.3, dh * 0.65, 0.05);
-    g.add(inset);
-    const inset2 = new THREE.Mesh(new THREE.BoxGeometry(dw * 0.35, dh * 0.35, 0.04));
-    inset2.position.set(dw * 0.7, dh * 0.65, 0.05);
-    g.add(inset2);
-    const inset3 = new THREE.Mesh(new THREE.BoxGeometry(dw * 0.35, dh * 0.3, 0.04));
-    inset3.position.set(dw * 0.3, dh * 0.28, 0.05);
-    g.add(inset3);
-    const inset4 = new THREE.Mesh(new THREE.BoxGeometry(dw * 0.35, dh * 0.3, 0.04));
-    inset4.position.set(dw * 0.7, dh * 0.28, 0.05);
-    g.add(inset4);
+    [[0.28, 0.68], [0.72, 0.68], [0.28, 0.3], [0.72, 0.3]].forEach(([fx, fy], i) => {
+      const inset = new THREE.Mesh(new THREE.BoxGeometry(dw * 0.32, dh * (i < 2 ? 0.28 : 0.26), 0.04));
+      inset.position.set(dw * fx, dh * fy, 0.055);
+      g.add(inset);
+    });
     // ручка
-    const handle = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8));
-    handle.position.set(dw - 0.2, dh * 0.5, 0.1);
+    const handle = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8));
+    handle.position.set(dw - 0.25, dh * 0.48, 0.12);
     g.add(handle);
-    const handleBar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.15, 8));
+    const handleBar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.18, 8));
     handleBar.rotation.x = Math.PI / 2;
-    handleBar.position.set(dw - 0.2, dh * 0.5, 0.05);
+    handleBar.position.set(dw - 0.25, dh * 0.48, 0.06);
     g.add(handleBar);
     // петли
-    [0.2, 0.5, 0.8].forEach(t => {
-      const hinge = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.15, 0.06));
-      hinge.position.set(0.04, dh * t, 0.05);
+    [0.15, 0.5, 0.85].forEach(t => {
+      const hinge = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.18, 0.07));
+      hinge.position.set(0.05, dh * t, 0.05);
       g.add(hinge);
     });
     return g;
@@ -1477,8 +1470,8 @@ function placeBuilding() {
       HB.push({ x: previewPos.x, z: previewPos.z + side, r: 0.38 });
     }
   } else if (bp.kind === 'swing_door') {
-    rec.doorW = GRID - 1.4;
-    rec.doorHb = { x: previewPos.x + rec.doorW / 2, z: previewPos.z, r: 0.7 };
+    rec.doorW = GRID - 1.0;
+    rec.doorHb = { x: previewPos.x + rec.doorW / 2, z: previewPos.z, r: 0.75 };
     HB.push(rec.doorHb);
   } else if (bp.kind === 'wall' || bp.kind === 'window') {
     const alongX = Math.abs(Math.cos(previewRot)) > 0.5;
@@ -1588,7 +1581,7 @@ function updateBuildPreview() {
     wy = bottom + FLOOR_T / 2;
   } else if (kind === 'roof') {
     const floorLevel = aligned != null ? aligned : terrain;
-    wy = floorLevel + GRID + FLOOR_T / 2;
+    wy = floorLevel + GRID + FLOOR_T / 2 - 0.25; // чуть ниже
   } else if (needPlat) {
     // мебель на платформе — origin снизу
     wy = (platTop != null ? platTop : terrain) + 0.02;
