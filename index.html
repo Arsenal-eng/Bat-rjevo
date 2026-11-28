@@ -30,6 +30,7 @@ canvas{display:block;touch-action:none}
 .craft-info small{opacity:.8;font-size:12px}
 .craft-btn{padding:8px 12px;border:none;border-radius:10px;background:#4caf50;color:#fff;font-weight:600;font-size:13px;white-space:nowrap}
 .craft-btn:disabled{background:#555;opacity:.7}
+#btnRun{position:fixed;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 170px);padding:14px 18px;border:none;border-radius:14px;background:rgba(255,255,255,.9);font-size:16px;font-weight:600;touch-action:none}
 #btnAct{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 110px);padding:14px 18px;border:none;border-radius:14px;background:rgba(255,255,255,.9);font-size:16px;font-weight:600}
 #toast{position:fixed;top:45%;left:50%;transform:translate(-50%,-50%);color:#fff;text-shadow:0 1px 3px #000;font-size:18px;opacity:0;transition:opacity .3s;pointer-events:none}
 #btnBuild{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;padding:10px 14px;border:none;border-radius:12px;background:rgba(0,0,0,.55);color:#fff;font-size:15px;font-weight:600;z-index:20}
@@ -51,7 +52,13 @@ canvas{display:block;touch-action:none}
 #buildYes{background:#4caf50;color:#fff}
 #buildNo{background:#e5484d;color:#fff}
 #buildHint{position:fixed;top:calc(env(safe-area-inset-top,0px) + 56px);left:50%;transform:translateX(-50%);background:rgba(0,0,0,.5);color:#fff;padding:6px 14px;border-radius:10px;font-size:13px;display:none;z-index:20;pointer-events:none}
-#nightFx{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .4s;background:radial-gradient(ellipse at center,transparent 30%,rgba(5,10,25,.55) 100%),rgba(10,20,45,.18);mix-blend-mode:multiply}
+#nightFx{position:fixed;inset:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .5s;background:
+  radial-gradient(ellipse at center,transparent 12%,rgba(0,0,0,.45) 50%,rgba(0,0,8,.9) 100%),
+  linear-gradient(180deg,rgba(6,10,28,.4) 0%,rgba(0,0,0,.12) 45%,rgba(4,8,18,.45) 100%);
+  mix-blend-mode:multiply}
+#nightFx.cold{box-shadow:inset 0 0 140px rgba(15,35,70,.65)}
+#rotBox{position:fixed;top:calc(env(safe-area-inset-top,0px) + 150px);right:12px;display:flex;gap:8px}
+#rotBox button{width:52px;height:52px;border-radius:50%;border:none;background:rgba(255,255,255,.9);font-size:26px;font-weight:600}
 </style>
 </head>
 <body>
@@ -60,6 +67,7 @@ canvas{display:block;touch-action:none}
   <div class="bar">Здоровье<div class="track"><div id="bH" class="fill" style="background:#e5484d"></div></div></div>
   <div class="bar">Сытость<div class="track"><div id="bF" class="fill" style="background:#f0a030"></div></div></div>
   <div class="bar">Вода<div class="track"><div id="bW" class="fill" style="background:#3b9be8"></div></div></div>
+  <div class="bar">Стамина<div class="track"><div id="bS" class="fill" style="background:#9be05a"></div></div></div>
 </div>
 <div id="hotbar" class="ui"></div>
 <div id="bag" class="ui" style="display:none"></div>
@@ -76,7 +84,13 @@ canvas{display:block;touch-action:none}
   <button id="cheatOneHit">Ломаю с 1 клика</button>
   <button id="cheatGod">Показатели не убывают</button>
   <button id="cheatLogs">Бесконечные брёвна</button>
+  <button id="tpForest">Телепорт: лес</button>
+  <button id="tpBeach">Телепорт: пляж</button>
+  <button id="tpRock">Телепорт: гора</button>
+  <button id="tpCrab">Телепорт: к крабам</button>
+  <button id="tpCroc">Телепорт: к крокодилам</button>
   <button id="cheatRespawn">Респавн</button>
+  <button id="cheatHouse">Дом</button>
 </div>
 <button id="btnBuild" class="ui">🏗 Строить</button>
 <div id="buildMenu" class="ui"></div>
@@ -86,7 +100,9 @@ canvas{display:block;touch-action:none}
 </div>
 <div id="buildHint">Режим строительства — инвентарь закрыт</div>
 <div id="nightFx"></div>
+<button id="btnRun" class="ui">Бег</button>
 <div id="toast"></div>
+<div id="rotBox" class="ui" style="display:none"><button id="rotL" class="ui">↺</button><button id="rotR" class="ui">↻</button></div>
 <div id="hint">Левая половина: ходьба<br>Правая половина: взгляд</div>
 <div id="stick"><div id="knob"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -146,16 +162,98 @@ scene.background = new THREE.Color(SKY);
 scene.fog = new THREE.Fog(SKY, 40, 300);
 const cam = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, .1, 800);
 cam.rotation.order = 'YXZ';
-const renderer = new THREE.WebGLRenderer({ antialias: false });
+const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.domElement.style.touchAction = 'none';
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+if (renderer.outputColorSpace !== undefined) renderer.outputColorSpace = THREE.SRGBColorSpace;
+else if (renderer.outputEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
 document.body.appendChild(renderer.domElement);
+
+// ---------- Процедурные текстуры (без внешних файлов) ----------
+function makeNoiseTex(size, fn) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const i = (y * size + x) * 4;
+      const [r, g, b] = fn(x, y, size);
+      img.data[i] = r; img.data[i + 1] = g; img.data[i + 2] = b; img.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  if (t.colorSpace !== undefined) t.colorSpace = THREE.SRGBColorSpace;
+  else if (t.encoding !== undefined) t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+function hash2(x, y) {
+  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+function fbm2(x, y) {
+  let v = 0, a = 0.5;
+  for (let i = 0; i < 4; i++) {
+    v += a * hash2(x, y);
+    x = x * 2.1 + 17; y = y * 2.1 + 9; a *= 0.5;
+  }
+  return v;
+}
+const TEX = {
+  wood: makeNoiseTex(128, (x, y, s) => {
+    const n = fbm2(x * 0.15, y * 0.8) * 0.5 + fbm2(x * 0.05, y * 0.2) * 0.5;
+    const grain = Math.sin(y * 0.4 + n * 4) * 0.08;
+    const v = 0.45 + n * 0.25 + grain;
+    return [v * 160, v * 105, v * 60];
+  }),
+  reed: makeNoiseTex(128, (x, y, s) => {
+    const n = fbm2(x * 0.3, y * 0.15);
+    const v = 0.55 + n * 0.3;
+    return [v * 170, v * 175, v * 90];
+  }),
+  stone: makeNoiseTex(128, (x, y, s) => {
+    const n = fbm2(x * 0.2, y * 0.2);
+    const v = 0.4 + n * 0.35;
+    return [v * 140, v * 135, v * 128];
+  }),
+  sand: makeNoiseTex(128, (x, y, s) => {
+    const n = fbm2(x * 0.25, y * 0.25);
+    const v = 0.7 + n * 0.2;
+    return [v * 220, v * 195, v * 140];
+  }),
+  thatch: makeNoiseTex(128, (x, y, s) => {
+    const n = fbm2(x * 0.5, y * 0.1) + Math.sin(x * 0.8) * 0.1;
+    const v = 0.5 + n * 0.25;
+    return [v * 150, v * 120, v * 55];
+  })
+};
+TEX.wood.repeat.set(2, 2);
+TEX.reed.repeat.set(2, 2);
+TEX.stone.repeat.set(2, 2);
+TEX.sand.repeat.set(8, 8);
+TEX.thatch.repeat.set(3, 3);
 
 const hemi = new THREE.HemisphereLight(0xdff3ff, 0x5a6b3a, .9);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff3d6, .8);
 sun.position.set(100, 200, 70);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.near = 10;
+sun.shadow.camera.far = 400;
+sun.shadow.camera.left = -80;
+sun.shadow.camera.right = 80;
+sun.shadow.camera.top = 80;
+sun.shadow.camera.bottom = -80;
+sun.shadow.bias = -0.0005;
 scene.add(sun);
 // слабый «лунный» свет ночью
 const moon = new THREE.DirectionalLight(0x6a7aaa, 0);
@@ -170,6 +268,8 @@ let oneHit = false;
 let godMode = false;
 let infLogs = false;
 let yBoost = 0; // подброс вверх
+let nightLevel = 0; // 0 день … 1 глубокая ночь
+let coldT = 0;
 function smoothstep(a, b, x) {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -182,65 +282,138 @@ function setGameTime(hours24) {
   dayT = ((hours24 % 24) + 24) % 24 / 24;
   gameHours = Math.floor(gameHours / 24) * 24 + (hours24 % 24);
 }
+// ----- Небо: градиент + солнце/луна/звёзды -----
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide,
+  depthWrite: false,
+  uniforms: {
+    uTop: { value: new THREE.Color(0x4aa3e0) },
+    uHorizon: { value: new THREE.Color(0xc8e8ff) },
+    uBottom: { value: new THREE.Color(0xe8f0e0) },
+    uSunDir: { value: new THREE.Vector3(0, 1, 0) },
+    uMoonDir: { value: new THREE.Vector3(0, -1, 0) },
+    uSunCol: { value: new THREE.Color(0xfff2c0) },
+    uSunSize: { value: 0.04 },
+    uSunGlow: { value: 0.35 },
+    uMoonSize: { value: 0.025 },
+    uStars: { value: 0.0 }
+  },
+  vertexShader: `
+    varying vec3 vDir;
+    void main() {
+      vDir = normalize(position);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uTop, uHorizon, uBottom, uSunDir, uMoonDir, uSunCol;
+    uniform float uSunSize, uSunGlow, uMoonSize, uStars;
+    varying vec3 vDir;
+    float hash(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+    void main() {
+      vec3 d = normalize(vDir);
+      float elev = d.y * 0.5 + 0.5;
+      vec3 col = mix(uBottom, uHorizon, smoothstep(0.0, 0.42, elev));
+      col = mix(col, uTop, smoothstep(0.38, 0.95, elev));
+      float sd = max(dot(d, normalize(uSunDir)), 0.0);
+      float sunDisc = smoothstep(1.0 - uSunSize, 1.0 - uSunSize * 0.4, sd);
+      float sunHalo = pow(sd, 10.0) * uSunGlow;
+      col += uSunCol * (sunDisc * 2.0 + sunHalo);
+      float md = max(dot(d, normalize(uMoonDir)), 0.0);
+      float moon = smoothstep(1.0 - uMoonSize, 1.0 - uMoonSize * 0.35, md);
+      col += vec3(0.8, 0.85, 0.95) * moon * max(uStars, 0.15);
+      if (uStars > 0.02) {
+        float s = hash(floor(d * 200.0));
+        float star = step(0.993, s) * pow(max(d.y, 0.0), 0.55);
+        col += vec3(0.9, 0.95, 1.0) * star * uStars;
+      }
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `
+});
+const skyDome = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 16), skyMat);
+skyDome.renderOrder = -10;
+scene.add(skyDome);
+scene.background = null;
+
 function updateDayNight(dt) {
   if (!timePaused) dayT = (dayT + dt / DAY_SEC) % 1;
-  const h = dayT * 24; // игровые часы 0–24
+  const h = dayT * 24;
 
-  // фазы: ночь 0–5, рассвет 5–7, день 7–18, закат 18–20, ночь 20–24
-  let sky, fogCol, sunInt, hemiInt, moonInt, sunCol, hemiSky, hemiGround;
-  if (h < 5 || h >= 20) {
-    // Ночь: тёмный синий туман, но близко ещё видно
-    sky = 0x0c1220;
-    fogCol = 0x0a101c;
-    sunInt = 0;
-    hemiInt = 0.22; // ambient хватает, чтобы различать формы
-    moonInt = 0.28; // луна даёт контуры
-    sunCol = 0x000000;
-    hemiSky = 0x1a2740;
-    hemiGround = 0x0c1410;
-    scene.fog.near = 12;
-    scene.fog.far = 90; // давит дистанцией, но не слепит чернотой
-  } else if (h < 7) {
-    // рассвет
-    const t = smoothstep(5, 7, h);
-    sky = lerpHex(0x0c1220, 0xbfe6f5, t).getHex();
-    fogCol = lerpHex(0x0a101c, 0xbfe6f5, t).getHex();
-    sunInt = t * 0.85;
-    hemiInt = 0.22 + t * 0.68;
-    moonInt = (1 - t) * 0.28;
-    sunCol = lerpHex(0xff7040, 0xfff3d6, t).getHex();
-    hemiSky = lerpHex(0x1a2740, 0xdff3ff, t).getHex();
-    hemiGround = lerpHex(0x0c1410, 0x5a6b3a, t).getHex();
-    scene.fog.near = 12 + t * 28;
-    scene.fog.far = 90 + t * 210;
-  } else if (h < 18) {
-    // день
-    sky = 0xbfe6f5;
-    fogCol = 0xbfe6f5;
-    sunInt = 0.85;
-    hemiInt = 0.9;
-    moonInt = 0;
-    sunCol = 0xfff3d6;
-    hemiSky = 0xdff3ff;
-    hemiGround = 0x5a6b3a;
-    scene.fog.near = 40;
-    scene.fog.far = 300;
+  let top, hor, bot, fogCol, sunInt, hemiInt, moonInt, sunCol, hemiSky, hemiGround, stars, sunGlow, sunSize;
+
+  if (h < 5 || h >= 20.5) {
+    top = 0x03050e; hor = 0x080e1a; bot = 0x0a1018;
+    fogCol = 0x050810; sunInt = 0; hemiInt = 0.12; moonInt = 0.18;
+    sunCol = 0x6677aa; hemiSky = 0x0e1528; hemiGround = 0x060a0c;
+    stars = 1.0; sunGlow = 0; sunSize = 0.02;
+    scene.fog.near = 6; scene.fog.far = 48;
+  } else if (h < 6) {
+    const t = smoothstep(5, 6, h);
+    top = lerpHex(0x050814, 0x1a2a50, t).getHex();
+    hor = lerpHex(0x0c1428, 0xff8a5c, t).getHex();
+    bot = lerpHex(0x101820, 0x2a2030, t).getHex();
+    fogCol = lerpHex(0x0a101c, 0x2a2038, t).getHex();
+    sunInt = t * 0.15; hemiInt = 0.2 + t * 0.15; moonInt = 0.32 * (1 - t * 0.5);
+    sunCol = 0xff6a40; hemiSky = lerpHex(0x152038, 0x3a4060, t).getHex();
+    hemiGround = lerpHex(0x0a100e, 0x2a2818, t).getHex();
+    stars = 1 - t * 0.7; sunGlow = 0.2; sunSize = 0.048;
+    scene.fog.near = 14; scene.fog.far = 95 + t * 40;
+  } else if (h < 7.5) {
+    const t = smoothstep(6, 7.5, h);
+    top = lerpHex(0x1a2a50, 0x5eb0e8, t).getHex();
+    hor = lerpHex(0xff8a5c, 0xffd4a0, t).getHex();
+    bot = lerpHex(0x2a2030, 0xd8e8f0, t).getHex();
+    fogCol = lerpHex(0x2a2038, 0xc8dce8, t).getHex();
+    sunInt = 0.15 + t * 0.75; hemiInt = 0.35 + t * 0.52; moonInt = 0.12 * (1 - t);
+    sunCol = lerpHex(0xff6a40, 0xfff0c8, t).getHex();
+    hemiSky = lerpHex(0x3a4060, 0xd0ecff, t).getHex();
+    hemiGround = lerpHex(0x2a2818, 0x5a6b3a, t).getHex();
+    stars = Math.max(0, 0.25 - t); sunGlow = 0.42; sunSize = 0.04;
+    scene.fog.near = 14 + t * 28; scene.fog.far = 135 + t * 160;
+  } else if (h < 17) {
+    top = 0x3a9ee0; hor = 0xb8e0ff; bot = 0xe4eef5;
+    fogCol = 0xc5dff0; sunInt = 0.95; hemiInt = 0.92; moonInt = 0;
+    sunCol = 0xfff5d6; hemiSky = 0xdff3ff; hemiGround = 0x5a6b3a;
+    stars = 0; sunGlow = 0.28; sunSize = 0.034;
+    scene.fog.near = 48; scene.fog.far = 330;
+  } else if (h < 18.2) {
+    const t = smoothstep(17, 18.2, h);
+    top = lerpHex(0x3a9ee0, 0x2a6aaa, t).getHex();
+    hor = lerpHex(0xb8e0ff, 0xffb068, t).getHex();
+    bot = lerpHex(0xe4eef5, 0xffd0a0, t).getHex();
+    fogCol = lerpHex(0xc5dff0, 0xe8c090, t).getHex();
+    sunInt = 0.95 - t * 0.25; hemiInt = 0.92 - t * 0.2; moonInt = 0;
+    sunCol = lerpHex(0xfff5d6, 0xff9030, t).getHex();
+    hemiSky = lerpHex(0xdff3ff, 0xffc090, t).getHex();
+    hemiGround = lerpHex(0x5a6b3a, 0x6a5030, t).getHex();
+    stars = 0; sunGlow = 0.52; sunSize = 0.046;
+    scene.fog.near = 48 - t * 12; scene.fog.far = 330 - t * 90;
+  } else if (h < 19.5) {
+    const t = smoothstep(18.2, 19.5, h);
+    top = lerpHex(0x2a6aaa, 0x1a2048, t).getHex();
+    hor = lerpHex(0xffb068, 0xff4060, t).getHex();
+    bot = lerpHex(0xffd0a0, 0x3a2038, t).getHex();
+    fogCol = lerpHex(0xe8c090, 0x4a2838, t).getHex();
+    sunInt = 0.7 - t * 0.55; hemiInt = 0.72 - t * 0.4; moonInt = t * 0.18;
+    sunCol = lerpHex(0xff9030, 0xff3020, t).getHex();
+    hemiSky = lerpHex(0xffc090, 0x403050, t).getHex();
+    hemiGround = lerpHex(0x6a5030, 0x1a1810, t).getHex();
+    stars = t * 0.45; sunGlow = 0.55; sunSize = 0.05;
+    scene.fog.near = 36 - t * 16; scene.fog.far = 240 - t * 120;
   } else {
-    // закат 18–20
-    const t = smoothstep(18, 20, h);
-    sky = lerpHex(0xbfe6f5, 0x0c1220, t).getHex();
-    fogCol = lerpHex(0xbfe6f5, 0x0a101c, t).getHex();
-    sunInt = (1 - t) * 0.7;
-    hemiInt = 0.9 - t * 0.68;
-    moonInt = t * 0.28;
-    sunCol = lerpHex(0xfff3d6, 0xff5520, t).getHex();
-    hemiSky = lerpHex(0xdff3ff, 0x1a2740, t).getHex();
-    hemiGround = lerpHex(0x5a6b3a, 0x0c1410, t).getHex();
-    scene.fog.near = 40 - t * 28;
-    scene.fog.far = 300 - t * 210;
+    const t = smoothstep(19.5, 20.5, h);
+    top = lerpHex(0x1a2048, 0x050814, t).getHex();
+    hor = lerpHex(0xff4060, 0x0c1428, t).getHex();
+    bot = lerpHex(0x3a2038, 0x101820, t).getHex();
+    fogCol = lerpHex(0x4a2838, 0x0a101c, t).getHex();
+    sunInt = 0.15 * (1 - t); hemiInt = 0.32 - t * 0.12; moonInt = 0.18 + t * 0.14;
+    sunCol = 0xff3020; hemiSky = lerpHex(0x403050, 0x152038, t).getHex();
+    hemiGround = lerpHex(0x1a1810, 0x0a100e, t).getHex();
+    stars = 0.45 + t * 0.55; sunGlow = 0.15; sunSize = 0.03;
+    scene.fog.near = 20 - t * 6; scene.fog.far = 120 - t * 25;
   }
 
-  scene.background.setHex(sky);
   scene.fog.color.setHex(fogCol);
   sun.intensity = sunInt;
   sun.color.setHex(sunCol);
@@ -249,20 +422,42 @@ function updateDayNight(dt) {
   hemi.groundColor.setHex(hemiGround);
   moon.intensity = moonInt;
 
-  // солнце/луна по кругу
-  const ang = (dayT - 0.25) * Math.PI * 2; // 0.25 = рассвет на востоке
-  sun.position.set(Math.cos(ang) * 180, Math.sin(ang) * 200, 70);
-  moon.position.set(Math.cos(ang + Math.PI) * 120, Math.max(20, Math.sin(ang + Math.PI) * 80), -60);
+  const ang = (dayT - 0.25) * Math.PI * 2;
+  sun.position.set(Math.cos(ang) * 180, Math.sin(ang) * 200, 40);
+  moon.position.set(Math.cos(ang + Math.PI) * 150, Math.sin(ang + Math.PI) * 160, -30);
 
-  // ночной фильтр (виньетка + синева)
+  const sunDir = sun.position.clone().normalize();
+  const moonDir = moon.position.clone().normalize();
+
+  skyMat.uniforms.uTop.value.setHex(top);
+  skyMat.uniforms.uHorizon.value.setHex(hor);
+  skyMat.uniforms.uBottom.value.setHex(bot);
+  skyMat.uniforms.uSunDir.value.copy(sunDir);
+  skyMat.uniforms.uMoonDir.value.copy(moonDir);
+  skyMat.uniforms.uSunCol.value.setHex(sunCol);
+  skyMat.uniforms.uSunSize.value = sunSize;
+  skyMat.uniforms.uSunGlow.value = sunGlow;
+  skyMat.uniforms.uStars.value = stars;
+
+  if (typeof terrainMat !== 'undefined') {
+    terrainMat.uniforms.uSunDir.value.copy(sunDir);
+    terrainMat.uniforms.uAmbient.value = 0.22 + hemiInt * 0.4;
+  }
+  if (typeof waterMat !== 'undefined') {
+    waterMat.uniforms.uSunDir.value.copy(sunDir);
+    waterMat.uniforms.uSky.value.setHex(hor);
+  }
+
   let nightA = 0;
-  if (h < 5 || h >= 20) nightA = 0.85;
-  else if (h < 7) nightA = 1 - smoothstep(5, 7, h);
-  else if (h >= 18) nightA = smoothstep(18, 20, h);
+  if (h < 5 || h >= 20.5) nightA = 0.95;
+  else if (h < 6) nightA = 1 - smoothstep(5, 6, h) * 0.4;
+  else if (h < 7.5) nightA = (1 - smoothstep(6, 7.5, h)) * 0.55;
+  else if (h >= 19.5) nightA = smoothstep(19.5, 20.5, h) * 0.95;
+  else if (h >= 18.2) nightA = smoothstep(18.2, 19.5, h) * 0.45;
+  nightLevel = nightA;
   const nfx = document.getElementById('nightFx');
   if (nfx) nfx.style.opacity = String(nightA);
 
-  // HUD часы
   const hh = Math.floor(h) % 24;
   const mm = Math.floor((h % 1) * 60);
   return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
@@ -272,8 +467,8 @@ function updateDayNight(dt) {
 const ter = new THREE.PlaneGeometry(480, 380, 180, 144);
 ter.rotateX(-Math.PI / 2);
 const pos = ter.attributes.position, colors = new Float32Array(pos.count * 3), tmp = new THREE.Color();
-const cS = new THREE.Color(0xd9c58e), cW = new THREE.Color(0xa99c66), cG = new THREE.Color(0x4f8a34),
-      cD = new THREE.Color(0x6e5a3c), cR = new THREE.Color(0x7d7b74), cR2 = new THREE.Color(0x5e5d58);
+const cS = new THREE.Color(0xe8d9a8), cW = new THREE.Color(0xb8a878), cG = new THREE.Color(0x5fae3a),
+      cD = new THREE.Color(0x6e5a3c), cR = new THREE.Color(0xb0aca4), cR2 = new THREE.Color(0x8e8a84);
 for (let i = 0; i < pos.count; i++) {
   const x = pos.getX(i), z = pos.getZ(i), r = R(x, z), h = H(x, z);
   pos.setY(i, h);
@@ -281,7 +476,7 @@ for (let i = 0; i < pos.count; i++) {
   if (b === 'water') tmp.copy(cW);
   else if (b === 'beach') tmp.copy(cS).lerp(cW, n * .5);
   else if (b === 'forest') tmp.copy(cG).lerp(cD, n);
-  else tmp.copy(cR).lerp(cR2, n);
+  else { tmp.copy(cR).lerp(cR2, n); tmp.lerp(new THREE.Color(0x6f9a3c), sstep(.5, .75, fbm(x * .05 + 7, z * .05 - 3)) * .8); }
   colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
 }
 ter.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -307,24 +502,172 @@ for (let i = 0; i < pos.count; i++) {
   sa.set([1, 1, 1, Math.min(1, ravine(x, z, R(x, z)) * 3)], i * 4);
 }
 stoneGeo.setAttribute('color', new THREE.BufferAttribute(sa, 4));
-scene.add(new THREE.Mesh(stoneGeo, new THREE.MeshLambertMaterial({
+scene.add(new THREE.Mesh(stoneGeo, new THREE.MeshStandardMaterial({
   vertexColors: true, map: stoneTex, alphaTest: .5,
+  roughness: 0.9, metalness: 0,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
 })));
-scene.add(new THREE.Mesh(ter, new THREE.MeshLambertMaterial({ vertexColors: true })));
+// ----- Шейдер террейна -----
+const terrainMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime: { value: 0 },
+    uSunDir: { value: new THREE.Vector3(0.4, 0.85, 0.3).normalize() },
+    uAmbient: { value: 0.42 }
+  },
+  vertexShader: `
+    attribute vec3 color;
+    varying vec3 vColor;
+    varying vec3 vWorld;
+    varying vec3 vNormal;
+    void main() {
+      vColor = color;
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorld = wp.xyz;
+      vNormal = normalize(mat3(modelMatrix) * normal);
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uSunDir;
+    uniform float uAmbient;
+    varying vec3 vColor;
+    varying vec3 vWorld;
+    varying vec3 vNormal;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float noise(vec2 p){
+      vec2 i = floor(p), f = fract(p);
+      float a = hash(i), b = hash(i + vec2(1.,0.));
+      float c = hash(i + vec2(0.,1.)), d = hash(i + vec2(1.,1.));
+      vec2 u = f*f*(3.-2.*f);
+      return mix(a,b,u.x) + (c-a)*u.y*(1.-u.x) + (d-b)*u.x*u.y;
+    }
+    float fbm(vec2 p){
+      float v=0., a=0.5;
+      for(int i=0;i<4;i++){ v += a*noise(p); p*=2.05; a*=0.5; }
+      return v;
+    }
+    void main() {
+      float n = fbm(vWorld.xz * 0.35);
+      float n2 = fbm(vWorld.xz * 1.8 + 10.0);
+      vec3 col = vColor * (0.92 + n * 0.14 + n2 * 0.06);
+      float ndl = max(dot(normalize(vNormal), uSunDir), 0.0);
+      col *= uAmbient + (1.0 - uAmbient) * ndl;
+      col *= 0.95 + 0.08 * smoothstep(-1.0, 3.0, vWorld.y);
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `
+});
+const terMesh = new THREE.Mesh(ter, terrainMat);
+terMesh.receiveShadow = true;
+scene.add(terMesh);
 
-const water = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000),
-  new THREE.MeshLambertMaterial({ color: 0x2a86c4, transparent: true, opacity: .92 }));
+// ----- Шейдер воды -----
+const waterMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  uniforms: {
+    uTime: { value: 0 },
+    uSunDir: { value: new THREE.Vector3(0.4, 0.85, 0.3).normalize() },
+    uDeep: { value: new THREE.Color(0x0a3a5c) },
+    uShallow: { value: new THREE.Color(0x3aa0c8) },
+    uSky: { value: new THREE.Color(0xbfe6f5) }
+  },
+  vertexShader: `
+    uniform float uTime;
+    varying vec3 vWorld;
+    varying vec3 vNormal;
+    varying float vWave;
+    void main() {
+      vec3 p = position;
+      float wave = sin(p.x * 0.12 + uTime * 1.4) * 0.18
+                + cos(p.y * 0.09 - uTime * 1.1) * 0.14;
+      p.z += wave;
+      vWave = wave;
+      float dx = cos(p.x * 0.12 + uTime * 1.4) * 0.0216;
+      float dy = -sin(p.y * 0.09 - uTime * 1.1) * 0.0126;
+      vec3 n = normalize(vec3(-dx, 1.0, -dy));
+      vNormal = normalize(mat3(modelMatrix) * n);
+      vec4 wp = modelMatrix * vec4(p, 1.0);
+      vWorld = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `,
+  fragmentShader: `
+    uniform vec3 uSunDir;
+    uniform vec3 uDeep;
+    uniform vec3 uShallow;
+    uniform vec3 uSky;
+    varying vec3 vWorld;
+    varying vec3 vNormal;
+    varying float vWave;
+    void main() {
+      vec3 N = normalize(vNormal);
+      vec3 V = normalize(cameraPosition - vWorld);
+      float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+      float depthTint = smoothstep(-2.0, 1.5, vWorld.y);
+      vec3 col = mix(uDeep, uShallow, depthTint);
+      vec3 H = normalize(uSunDir + V);
+      float spec = pow(max(dot(N, H), 0.0), 64.0);
+      col += vec3(1.0, 0.95, 0.8) * spec * 0.55;
+      col = mix(col, uSky, fresnel * 0.45);
+      float foam = smoothstep(0.2, 0.32, vWave);
+      col = mix(col, vec3(0.85, 0.92, 0.95), foam * 0.35);
+      gl_FragColor = vec4(col, 0.72 + fresnel * 0.2);
+    }
+  `
+});
+const water = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000, 96, 96), waterMat);
 water.rotation.x = -Math.PI / 2;
+water.position.y = 0.02;
 scene.add(water);
 
+// ----- Wind для листвы -----
+function applyWindToMaterial(m) {
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = { value: 0 };
+    m.userData.shader = shader;
+    shader.vertexShader = 'uniform float uTime;\n' + shader.vertexShader;
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+       float wind = sin(uTime * 1.7 + position.x * 0.4 + position.z * 0.35) * 0.08;
+       transformed.x += wind * max(position.y + 0.2, 0.0);
+       transformed.z += cos(uTime * 1.3 + position.z * 0.3) * 0.05 * max(position.y + 0.2, 0.0);`
+    );
+  };
+  m.needsUpdate = true;
+}
+
 // ---------- Растения: геометрия и материалы ----------
-const mat = c => new THREE.MeshLambertMaterial({ color: c });
-const MT = {
-  trunk: mat(0x6b4a2b), palm: mat(0x3f8a3a), coco: mat(0x5a3a1e), banLeaf: mat(0x8fc83a), banStem: mat(0x7aa83a),
-  pine: mat(0x2f5d2a), broad: mat(0x3d7a33), bush: mat(0x2e6b2e), berry: mat(0xd33a3a), grass: mat(0x6fae45),
-  reed: mat(0xb9b56a), rock: mat(0x7d7b74), batat: mat(0xd4a017), batatLeaf: mat(0x5a9e3a)
+const mat = (c, rough = 0.85, map = null, rep = 1) => {
+  const m = new THREE.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0, map });
+  if (map) {
+    // у каждого материала свой repeat, клон карты
+    m.map = map.clone();
+    m.map.wrapS = m.map.wrapT = THREE.RepeatWrapping;
+    m.map.repeat.set(rep, rep);
+    m.map.needsUpdate = true;
+  }
+  return m;
 };
+const MT = {
+  trunk: mat(0x8a6230, 0.9, TEX.wood, 1.5),
+  palm: mat(0x3f8a3a, 0.75),
+  coco: mat(0x6b3a1e, 0.8, TEX.wood, 0.8),
+  banLeaf: mat(0x8fc83a, 0.7),
+  banStem: mat(0x7aa83a, 0.8, TEX.wood, 1),
+  pine: mat(0x2f5d2a, 0.8),
+  broad: mat(0x3d7a33, 0.75),
+  bush: mat(0x2e6b2e, 0.8),
+  berry: mat(0xd33a3a, 0.6),
+  grass: mat(0x6fae45, 0.85),
+  reed: mat(0xc4c070, 0.8, TEX.reed, 1.2),
+  rock: mat(0x9a9690, 0.92, TEX.stone, 1.5),
+  batat: mat(0xd4a017, 0.85, TEX.sand, 0.6),
+  batatLeaf: mat(0x5a9e3a, 0.75)
+};
+// ветер на листву/траву/тростник
+['palm', 'banLeaf', 'pine', 'broad', 'bush', 'grass', 'reed', 'batatLeaf'].forEach(k => applyWindToMaterial(MT[k]));
 const G = {
   stalk: new THREE.CylinderGeometry(.03, .04, 1, 4),
   trunk: new THREE.CylinderGeometry(.16, .22, 1, 6),
@@ -393,25 +736,60 @@ function makeTree(b) {
   if (Math.random() < .5) {   // хвойное: ствол и ярусы
     put('trunk', G.trunk, MT.trunk, b, 0, 1.5, 0, 0, 0, 0, .6, 3, .6);
     [[1.9, 2.6, 3.2], [1.45, 2.2, 4.6], [.95, 1.8, 5.8]].forEach(([r, h, y]) =>
-      put('pine', G.cone, MT.pine, b, rnd(-.1, .1), y, rnd(-.1, .1), 0, 0, 0, r, h, r));
+      put('pine', G.cone, MT.pine, b, 0, y, 0, 0, 0, 0, r, h, r));
   } else {                    // лиственное: ствол и крона из шаров
     put('trunk', G.trunk, MT.trunk, b, 0, 1.8, 0, 0, 0, 0, .7, 3.6, .7);
+    // центральный шар встаёт на самый верх ствола и связывает крону
+    put('broad', G.ball, MT.broad, b, 0, 4.4, 0, 0, 0, 0, 1.15, 1.0, 1.15);
     for (let j = 0; j < 4; j++) {
-      const r = rnd(.9, 1.3);
-      put('broad', G.ball, MT.broad, b, rnd(-1, 1), rnd(4.2, 5.4), rnd(-1, 1), 0, 0, 0, r, r * .9, r);
+      const r = rnd(.9, 1.1), a = j * Math.PI / 2 + rnd(-.3, .3);
+      put('broad', G.ball, MT.broad, b, Math.cos(a) * .6, rnd(4.3, 4.8), Math.sin(a) * .6, 0, 0, 0, r, r * .9, r);
     }
   }
 }
 function makeBush(b) {
+  const s0 = BK.bush ? BK.bush.ms.length : 0, b0 = BK.berry ? BK.berry.ms.length : 0;
   for (let j = 0; j < 4; j++) {
     const r = rnd(.45, .7);
     put('bush', G.ball, MT.bush, b, rnd(-.5, .5), .5 + rnd(0, .3), rnd(-.5, .5), 0, 0, 0, r, r * .8, r);
   }
   for (let j = 0; j < 6; j++) put('berry', G.ball, MT.berry, b, rnd(-.6, .6), rnd(.6, 1), rnd(-.6, .6), 0, 0, 0, .1, .1, .1);
+  const rng = (k, s) => Array.from({ length: BK[k].ms.length - s }, (_, q) => s + q);
+  return { kind: 'bush', parts: [{ key: 'bush', idx: rng('bush', s0) }, { key: 'berry', idx: rng('berry', b0) }] };
 }
 function makeGrass(b) {
   for (let j = 0; j < 7; j++) {
     put('blade', G.blade, MT.grass, b, rnd(-.3, .3), .45, rnd(-.3, .3), rnd(-.3, .3), 0, rnd(-.3, .3), 1, .9, 1);
+  }
+}
+// декор: низкая горная трава
+function makeAlpineGrass(b) {
+  for (let j = 0; j < 5; j++) {
+    put('blade', G.blade, MT.grass, b, rnd(-.25, .25), .25, rnd(-.25, .25), rnd(-.4, .4), 0, rnd(-.4, .4), .8, .55, .8);
+  }
+}
+// декор: жёсткий кустик на склонах
+function makeAlpineBush(b) {
+  for (let j = 0; j < 3; j++) {
+    const r = rnd(.25, .45);
+    put('bush', G.ball, MT.bush, b, rnd(-.35, .35), .3 + rnd(0, .2), rnd(-.35, .35), 0, 0, 0, r, r * .7, r);
+  }
+  for (let j = 0; j < 4; j++) {
+    put('blade', G.blade, MT.reed, b, rnd(-.3, .3), .35, rnd(-.3, .3), rnd(-.3, .3), 0, rnd(-.3, .3), .7, .6, .7);
+  }
+}
+// декор: мох / мелкие камни-подстилка
+function makeMoss(b) {
+  for (let j = 0; j < 4; j++) {
+    const r = rnd(.12, .28);
+    put('bush', G.ball, MT.pine, b, rnd(-.4, .4), .06, rnd(-.4, .4), 0, 0, 0, r, r * .35, r);
+  }
+}
+// декор: папоротник / подлесок
+function makeFern(b) {
+  for (let j = 0; j < 6; j++) {
+    const a = j * 1.05 + rnd(-.2, .2);
+    put('blade', G.blade, MT.broad, b, Math.cos(a) * .2, .4, Math.sin(a) * .2, rnd(-.5, .5), 0, rnd(-.5, .5), 1.1, .7, 1.1);
   }
 }
 function makeRock(b) {
@@ -433,18 +811,55 @@ function makeBatat(b) {
   return { kind: 'batat', parts: [{ key: 'batatLeaf', idx: rng('batatLeaf', s0) }, { key: 'batat', idx: rng('batat', t0) }] };
 }
 
-// Виды растений: где растут, сколько, размер, радиус хитбокса (0 = без хитбокса)
+// Виды растений: hb: 0 = только декор, без коллизий и лута
 const TYPES = [
-  { biomes: ['forest'], n: 130, sc: [.8, 1.4], hb: .3, make: makeTree },
+  { biomes: ['forest'], n: 150, sc: [.8, 1.4], hb: .3, make: makeTree },
   { biomes: ['beach', 'forest'], n: 24, sc: [.9, 1.2], hb: .3, make: makePalm },
   { biomes: ['beach', 'forest'], n: 28, sc: [.8, 1.2], hb: .25, make: makeBanana },
   { biomes: ['beach', 'forest'], n: 26, sc: [.6, 1.3], hb: .8, make: makeRock },
-  { biomes: ['rock'], n: 130, sc: [.8, 2.6], hb: .9, make: makeRock },
+  { biomes: ['rock'], n: 140, sc: [.8, 2.6], hb: .9, make: makeRock },
   { biomes: ['beach'], n: 160, sc: [.8, 1.2], maxH: 2.5, hb: .35, make: makeReed },
-  { biomes: ['forest'], n: 90, sc: [.8, 1.3], hb: .6, make: makeBush },
-  { biomes: ['forest', 'beach'], n: 550, sc: [.8, 1.4], hb: 0, make: makeGrass },
-  { biomes: ['forest', 'beach'], n: 40, sc: [.7, 1.1], hb: .3, make: makeBatat },
+  // --- интерактивный подлесок ---
+  { biomes: ['forest'], n: 120, sc: [.8, 1.3], hb: .5, make: makeBush },
+  { biomes: ['forest'], n: 40, sc: [.7, 1.1], hb: .3, make: makeBatat },
+  // --- декор леса ---
+  { biomes: ['forest'], n: 900, sc: [.7, 1.3], hb: 0, make: makeGrass },
+  { biomes: ['forest'], n: 180, sc: [.7, 1.1], hb: 0, make: makeFern },
+  { biomes: ['forest'], n: 120, sc: [.6, 1.0], hb: 0, make: makeMoss },
+  { biomes: ['forest'], n: 80, sc: [.6, .9], hb: 0, make: makeAlpineBush },
+  // --- пляж чистый: только тростник у воды (уже выше), без травы ---
+  // --- декор гор ---
+  { biomes: ['rock'], n: 450, sc: [.6, 1.2], minH: 2, hb: 0, make: makeAlpineGrass },
+  { biomes: ['rock'], n: 140, sc: [.5, 1.0], minH: 3, hb: 0, make: makeAlpineBush },
+  { biomes: ['rock'], n: 180, sc: [.5, .9], minH: 2, hb: 0, make: makeMoss },
 ];
+
+// ---------- Ламинария: растёт в воде у берега ----------
+const KELP = [];
+const KELP_M = mat(0x3f6b2a);
+function placeKelp() {
+  for (let tries = 0; tries < 3000 && KELP.length < 90; tries++) {
+    const x = (Math.random() * 2 - 1) * RX, z = (Math.random() * 2 - 1) * RZ, r = R(x, z);
+    if (r < .8 || r > 1.02) continue;
+    const h = H(x, z);
+    if (h > -.3 || h < -1.1 || HB.some(o => Math.hypot(x - o.x, z - o.z) < o.r + PR)) continue;
+    const s = rnd(.8, 1.2);
+    const base = new THREE.Matrix4().compose(new THREE.Vector3(x, h, z),
+      new THREE.Quaternion().setFromAxisAngle(UP, Math.random() * 6.28), new THREE.Vector3(s, s, s));
+    const start = BK.kelp ? BK.kelp.ms.length : 0;
+    const n = 3 + (Math.random() * 3 | 0);
+    for (let j = 0; j < n; j++) {
+      put('kelp', G.blade, KELP_M, base, rnd(-.25, .25), 1.2, rnd(-.25, .25), rnd(-.15, .15), 0, rnd(-.15, .15), 2.2, 2.4, .5);
+    }
+    KELP.push({ x, z, idx: Array.from({ length: BK.kelp.ms.length - start }, (_, k) => start + k), cool: 0 });
+  }
+}
+function harvestKelp(k) {
+  const n = 2 + (Math.random() * 3 | 0);
+  k.cool = 60;
+  toast(addItem('kelp', n) ? `+${n} ламинарии` : 'Инвентарь полон');
+  renderInv();
+}
 
 // Расстановка с проверкой, что растения не лежат друг в друге
 function scatter(t) {
@@ -453,7 +868,7 @@ function scatter(t) {
     const x = (Math.random() * 2 - 1) * RX, z = (Math.random() * 2 - 1) * RZ, r = R(x, z);
     if (r > .94) continue;
     const h = H(x, z);
-    if (h < .3 || (t.maxH && h > t.maxH)) continue;
+    if (h < .3 || (t.maxH && h > t.maxH) || (t.minH && h < t.minH)) continue;
     if (!t.biomes.includes(biome(x, z, r, h))) continue;
     const s = rnd(t.sc[0], t.sc[1]), rad = t.hb * s;
     if (rad > 0 && HB.some(o => Math.hypot(x - o.x, z - o.z) < rad + o.r + .2)) continue;
@@ -469,13 +884,34 @@ function scatter(t) {
   }
 }
 TYPES.forEach(scatter);
+placeKelp();
 
 // Собираем InstancedMesh по каждой части
+const CHUNK = 50, CHUNKS = [];
 Object.values(BK).forEach(b => {
-  const im = new THREE.InstancedMesh(b.geo, b.mat, b.ms.length);
-  b.im = im;
-  b.ms.forEach((m, i) => im.setMatrixAt(i, m));
-  scene.add(im);
+  // делим растения на участки 50×50 м, чтобы их можно было скрывать по отдельности
+  const groups = {};
+  b.ms.forEach((m, i) => {
+    const k = Math.floor(m.elements[12] / CHUNK) + ',' + Math.floor(m.elements[14] / CHUNK);
+    groups[k] = groups[k] || { ms: [], gi: [] };
+    groups[k].ms.push(m); groups[k].gi.push(i);
+  });
+  b.loc = [];
+  for (const k in groups) {
+    const g = groups[k], [cx, cz] = k.split(',').map(Number);
+    const im = new THREE.InstancedMesh(b.geo, b.mat, g.ms.length);
+    g.ms.forEach((m, li) => {
+      im.setMatrixAt(li, m);
+      // лёгкий разброс яркости, чтобы растения не были одинаковыми
+      const v = 0.85 + Math.random() * 0.22;
+      im.setColorAt(li, new THREE.Color(v, v * (0.96 + Math.random() * 0.08), v));
+    });
+    im.castShadow = true;
+    im.receiveShadow = true;
+    scene.add(im);
+    g.gi.forEach((gi, li) => { b.loc[gi] = { im, li }; });
+    CHUNKS.push({ im, x: (cx + .5) * CHUNK, z: (cz + .5) * CHUNK, r: CHUNK * .75 + 4 });
+  }
 });
 
 // ---------- Коллизии ----------
@@ -497,7 +933,8 @@ function groundH(x, z) {
   }
   return h;
 }
-const ok = (x, z) => R(x, z) < .95 && H(x, z) > -.2 && free(x, z);
+// вход в море: по пояс (глубже -1.2 не пускает, плавать не умеет)
+const ok = (x, z) => R(x, z) < 1.05 && H(x, z) > -1.2 && free(x, z);
 
 // ---------- Старт: на пляже, лицом к центру острова ----------
 const P = { x: 0, z: 0, yaw: 0, pitch: 0 };
@@ -509,7 +946,7 @@ const SPAWN = { x: 0, z: 0, yaw: 0 };
       if (h > .4 && biome(x, z, R(x, z), h) === 'beach' && free(x, z)) {
         P.x = x; P.z = z;
         P.yaw = Math.atan2(Math.cos(a), Math.sin(a));
-        SPAWN.x = x; SPAWN.z = z; SPAWN.yaw = P.yaw;
+        SPAWN.x = x; SPAWN.z = z; SPAWN.yaw = P.yaw; SPAWN.a = a;
         return;
       }
     }
@@ -535,12 +972,14 @@ const ITEM_COLORS = {
   log: '#a67c52', coconut: '#6b3a1e', large_stone: '#9a9690',
   stone_axe: '#c0a060', stone_pickaxe: '#a0a0b0',
   bucket: '#8b7355', bucket_water: '#3b9be8', cup: '#c4a574',
-  water_glass: '#4fc3f7', batat: '#d4a017', batat_cooked: '#c45c26'
+  water_glass: '#4fc3f7', batat: '#d4a017', batat_cooked: '#c45c26',
+  kelp: '#3f6b2a', kelp_dry: '#b8a25a', berry: '#c2185b', crab_meat: '#e07a4f', crab_meat_cooked: '#c9582a', croc_meat: '#b5563f', croc_meat_cooked: '#8a3a22', croc_skin: '#6b7a4a', wolf_meat: '#9a9a94', wolf_meat_cooked: '#7a4a2a', wolf_skin: '#8a8478', boar_meat: '#c77b6b', boar_meat_cooked: '#8a4a2e', boar_skin: '#5a4a3a', bear_meat: '#8a3d3d', bear_meat_cooked: '#5a2a1a', bear_skin: '#4a3a2a'
 };
 const TOOL_MAX = { stone: 20, stone_axe: 180, stone_pickaxe: 140 };
 const ITEM_NAMES = {
   stone: 'камней', reed: 'тростника', log: 'брёвен', large_stone: 'кр.камня',
-  banana: 'бананов', coconut: 'кокосов', batat: 'батата'
+  banana: 'бананов', coconut: 'кокосов', batat: 'батата',
+  kelp: 'ламинарии', kelp_dry: 'сушёной ламинарии', berry: 'ягод', crab_meat: 'крабового мяса', crab_meat_cooked: 'жареного крабового мяса', croc_meat: 'крокодильего мяса', croc_meat_cooked: 'крокодильего мяса', croc_skin: 'шкуры крокодила', wolf_meat: 'сырого волчьего мяса', wolf_meat_cooked: 'жареного волчьего мяса', wolf_skin: 'волчья шкура', boar_meat: 'сырого кабаньего мяса', boar_meat_cooked: 'жареного кабаньего мяса', boar_skin: 'кабанья шкура', bear_meat: 'сырого медвежьего мяса', bear_meat_cooked: 'жареного медвежьего мяса', bear_skin: 'медвежья шкура' 
 };
 function slotHTML(it) {
   if (!it) return '';
@@ -735,13 +1174,351 @@ function pickStone(lo) {
 }
 function removeHarvest(rd) {
   rd.alive = false;
+  rd.respawnAt = gameHours + 168; // 7 игровых суток (24 игровых часа = 8 реальных минут)
   const parts = rd.parts || (rd.idx ? [{ key: 'reed', idx: rd.idx }] : []);
   parts.forEach(p => {
-    p.idx.forEach(i => BK[p.key].im.setMatrixAt(i, ZERO));
-    BK[p.key].im.instanceMatrix.needsUpdate = true;
+    p.idx.forEach(i => { const l = BK[p.key].loc[i]; l.im.setMatrixAt(l.li, ZERO); l.im.instanceMatrix.needsUpdate = true; });
   });
   const hi = HB.indexOf(rd.hb);
   if (hi >= 0) HB.splice(hi, 1);
+}
+// возвращаем срубленное растение: те же матрицы, тот же хитбокс
+function respawnHarvest(rd) {
+  rd.alive = true;
+  rd.hits = 0;
+  const parts = rd.parts || (rd.idx ? [{ key: 'reed', idx: rd.idx }] : []);
+  parts.forEach(p => p.idx.forEach(i => {
+    const l = BK[p.key].loc[i];
+    l.im.setMatrixAt(l.li, BK[p.key].ms[i]);
+    l.im.instanceMatrix.needsUpdate = true;
+  }));
+  if (rd.hb) HB.push(rd.hb);
+}
+function checkRespawns() {
+  for (const rd of REEDS) if (!rd.alive && rd.respawnAt != null && gameHours >= rd.respawnAt) respawnHarvest(rd);
+}
+// ---------- Животные: крабы (у спавна) и крокодилы (на противоположном пляже) ----------
+const ANIMALS = [];
+const CRAB_M = mat(0xd9643a), CROC_M = mat(0x4e6b3a), CROC_BELLY = mat(0xd8c98a), EYE_M = mat(0x111111);
+function makeCrab(x, z) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(.35, 10, 6), CRAB_M);
+  body.scale.set(1.3, .5, 1); body.position.y = .2; g.add(body);
+  for (const s of [-1, 1]) {
+    const claw = new THREE.Mesh(new THREE.SphereGeometry(.14, 6, 4), CRAB_M);
+    claw.position.set(s * .45, .25, .25); g.add(claw);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(.05, 4, 3), EYE_M);
+    eye.position.set(s * .12, .4, .25); g.add(eye);
+  }
+  g.position.set(x, H(x, z), z); scene.add(g);
+  return g;
+}
+function makeCroc(x, z) {
+  const g = new THREE.Group();
+  const add = (geo, m, px, py, pz) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); g.add(o); };
+  add(new THREE.BoxGeometry(.9, .45, 2.6), CROC_M, 0, .3, 0);
+  add(new THREE.BoxGeometry(.5, .3, 1.2), CROC_M, 0, .25, -1.7);
+  add(new THREE.BoxGeometry(.7, .35, .9), CROC_M, 0, .32, 1.6);
+  add(new THREE.BoxGeometry(.55, .12, .8), CROC_BELLY, 0, .14, 1.6);
+  g.position.set(x, H(x, z), z); scene.add(g);
+  return g;
+}
+// ---------- текстуры и модели животных ----------
+function paintTex(fn) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  fn(c.getContext('2d'));
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+const CRAB_MAP = paintTex(x => {
+  x.fillStyle = '#e0723f'; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 500; i++) {
+    x.fillStyle = Math.random() < .5 ? 'rgba(255,220,190,.25)' : 'rgba(120,40,10,.25)';
+    x.beginPath(); x.arc(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 5, 0, 6.28); x.fill();
+  }
+  x.strokeStyle = 'rgba(120,40,10,.3)'; x.lineWidth = 3;
+  for (let i = 0; i < 8; i++) { x.beginPath(); x.moveTo(0, i * 32); x.lineTo(256, i * 32 + 8); x.stroke(); }
+});
+const CRAB_BUMP = paintTex(x => {
+  x.fillStyle = '#808080'; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 400; i++) {
+    const v = 90 + Math.random() * 90 | 0;
+    x.fillStyle = `rgb(${v},${v},${v})`;
+    x.beginPath(); x.arc(Math.random() * 256, Math.random() * 256, 3 + Math.random() * 6, 0, 6.28); x.fill();
+  }
+});
+const CROC_MAP = paintTex(x => {
+  x.fillStyle = '#4e6b3a'; x.fillRect(0, 0, 256, 256);
+  for (let r = 0; r < 16; r++) for (let c = 0; c < 16; c++) {
+    x.fillStyle = `hsl(${95 + Math.random() * 20},${30 + Math.random() * 15}%,${26 + Math.random() * 12}%)`;
+    x.beginPath(); x.arc(c * 16 + (r % 2) * 8, r * 16, 9, 0, 6.28); x.fill();
+    x.strokeStyle = 'rgba(20,30,15,.6)'; x.lineWidth = 2; x.stroke();
+  }
+});
+const CROC_BUMP = paintTex(x => {
+  x.fillStyle = '#202020'; x.fillRect(0, 0, 256, 256);
+  for (let r = 0; r < 16; r++) for (let c = 0; c < 16; c++) {
+    x.fillStyle = '#d8d8d8';
+    x.beginPath(); x.arc(c * 16 + (r % 2) * 8, r * 16, 8, 0, 6.28); x.fill();
+  }
+});
+const CRAB_M2 = new THREE.MeshStandardMaterial({ map: CRAB_MAP, bumpMap: CRAB_BUMP, bumpScale: 1.5, roughness: .75 });
+const CROC_M2 = new THREE.MeshStandardMaterial({ map: CROC_MAP, bumpMap: CROC_BUMP, bumpScale: 1.2, roughness: .6 });
+const BELLY_M = new THREE.MeshStandardMaterial({ color: 0xd8c98a, roughness: .8 });
+const LEG_M = new THREE.MeshStandardMaterial({ color: 0xb8502a, roughness: .7 });
+const TOOTH_M = new THREE.MeshStandardMaterial({ color: 0xf2f0e6, roughness: .4 });
+const EYE_G = new THREE.MeshStandardMaterial({ color: 0xe8c23a, roughness: .3 });
+const PUPIL_M = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: .3 });
+function makeCrab2(x, z) {
+  const g = new THREE.Group();
+  const add = (geo, m, px, py, pz, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) => {
+    const o = new THREE.Mesh(geo, m);
+    o.position.set(px, py, pz); o.rotation.set(rx, ry, rz); o.scale.set(sx, sy, sz);
+    g.add(o); return o;
+  };
+  add(new THREE.SphereGeometry(.36, 16, 10), CRAB_M2, 0, .24, 0, 0, 0, 0, 1.35, .42, 1.05); // панцирь
+  add(new THREE.SphereGeometry(.3, 12, 6), BELLY_M, 0, .12, 0, 0, 0, 0, 1.2, .25, 1);       // брюшко
+  for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {                                     // ноги
+    add(new THREE.CylinderGeometry(.025, .02, .45, 5), LEG_M, s * .42, .12, -.1 + k * .14, 0, 0, s * .9);
+  }
+  for (const s of [-1, 1]) {                                                                 // клешни
+    add(new THREE.CylinderGeometry(.04, .035, .42, 6), CRAB_M2, s * .38, .2, .38, Math.PI / 2.3, 0, s * .5);
+    add(new THREE.SphereGeometry(.13, 10, 8), CRAB_M2, s * .55, .24, .6, 0, 0, 0, 1.1, .8, 1.4);
+    add(new THREE.BoxGeometry(.07, .05, .18), CRAB_M2, s * .5, .24, .72);
+  }
+  for (const s of [-1, 1]) {                                                                 // глаза на стебельках
+    add(new THREE.CylinderGeometry(.02, .02, .14, 5), CRAB_M2, s * .1, .42, .3);
+    add(new THREE.SphereGeometry(.055, 8, 6), EYE_G, s * .1, .52, .3);
+    add(new THREE.SphereGeometry(.025, 6, 4), PUPIL_M, s * .1, .53, .34);
+  }
+  g.position.set(x, H(x, z), z); scene.add(g);
+  return g;
+}
+function makeCroc2(x, z) {
+  const g = new THREE.Group();
+  const add = (geo, m, px, py, pz) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); g.add(o); return o; };
+  add(new THREE.BoxGeometry(.85, .42, 1.7), CROC_M2, 0, .36, 0);          // тело
+  add(new THREE.BoxGeometry(.78, .36, .85), CROC_M2, 0, .36, 1.25);       // голова
+  add(new THREE.BoxGeometry(.5, .26, .7), CROC_M2, 0, .34, 2.0);          // морда
+  add(new THREE.BoxGeometry(.44, .12, .66), BELLY_M, 0, .13, 2.0);        // нижняя челюсть
+  add(new THREE.BoxGeometry(.6, .3, .9), CROC_M2, 0, .28, -1.25);        // хвост
+  add(new THREE.BoxGeometry(.4, .22, .8), CROC_M2, 0, .24, -2.0);
+  add(new THREE.BoxGeometry(.2, .16, .6), CROC_M2, 0, .2, -2.6);
+  for (const s of [-1, 1]) for (const zp of [.6, -.5]) add(new THREE.BoxGeometry(.18, .22, .22), CROC_M2, s * .5, .1, zp); // лапы
+  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) add(new THREE.ConeGeometry(.025, .08, 4), TOOTH_M, s * .18, .21, 1.75 + k * .14); // зубы
+  for (const s of [-1, 1]) {                                              // глаза сверху
+    add(new THREE.SphereGeometry(.07, 10, 8), EYE_G, s * .25, .6, 1.3);
+    add(new THREE.SphereGeometry(.035, 8, 6), PUPIL_M, s * .25, .66, 1.34);
+  }
+  g.position.set(x, H(x, z), z); scene.add(g);
+  return g;
+}
+function spotNear(ang) {
+  for (let t = 0; t < 300; t++) {
+    const a = ang + rnd(-.6, .6), r = rnd(.8, .9);
+    const x = Math.cos(a) * RX * r, z = Math.sin(a) * RZ * r, h = H(x, z);
+    if (h > .3 && h < 3 && free(x, z)) return { x, z };
+  }
+  return null;
+}
+function placeAnimals() {
+  for (let i = 0; i < 8; i++) {
+    const p = spotNear(SPAWN.a);
+    if (p) ANIMALS.push({ kind: 'crab', mesh: makeCrab2(p.x, p.z), x: p.x, z: p.z, hx: p.x, hz: p.z, hits: 0, fleeT: 0, wT: 1, vx: 0, vz: 0, dead: false });
+  }
+  for (let i = 0; i < 3; i++) {
+    const p = spotNear(SPAWN.a + Math.PI);
+    if (p) ANIMALS.push({ kind: 'croc', mesh: makeCroc2(p.x, p.z), x: p.x, z: p.z, hits: 0, biteT: 0, dead: false });
+  }
+}
+placeAnimals();
+// крабы уходят от игрока; крокодилы не двигаются, только кусают в упоре
+// ---------- Волки, кабаны, медведь ----------
+const BEASTS = ['wolf', 'boar', 'bear'];
+const ANIMAL_NAME = { crab: 'краба', croc: 'крокодила', wolf: 'волка', boar: 'кабана', bear: 'медведя' };
+const HITS = { crab: [8, 2], croc: [50, 10], wolf: [6, 2], boar: [10, 3], bear: [40, 12] }; // [кулак, топор]
+const WOLF_M = mat(0x6e6a64), BOAR_M = mat(0x4a3628), BEAR_M = mat(0x3b2a1d), DARK_M = mat(0x2a1d14), TUSK_M = mat(0xf2ead0), EYE_Y = mat(0xe8c23a);
+function makeWolf(x, z) {
+  const g = new THREE.Group();
+  const add = (geo, m, px, py, pz, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); o.rotation.x = rx; g.add(o); };
+  add(new THREE.BoxGeometry(.4, .4, 1.0), WOLF_M, 0, .6, 0);
+  add(new THREE.BoxGeometry(.3, .3, .4), WOLF_M, 0, .8, .65);
+  add(new THREE.BoxGeometry(.16, .14, .3), DARK_M, 0, .72, .95);
+  for (const s of [-1, 1]) add(new THREE.ConeGeometry(.05, .14, 4), WOLF_M, s * .09, .98, .6);
+  for (const [px, pz] of [[-.13, .35], [.13, .35], [-.13, -.35], [.13, -.35]]) add(new THREE.BoxGeometry(.1, .5, .1), DARK_M, px, .25, pz);
+  add(new THREE.CylinderGeometry(.04, .08, .6, 5), WOLF_M, 0, .7, -.8, -1.0);
+  for (const s of [-1, 1]) add(new THREE.SphereGeometry(.035, 6, 4), EYE_Y, s * .09, .84, .85);
+  g.position.set(x, H(x, z), z); scene.add(g);
+  return g;
+}
+function makeBoar(x, z) {
+  const g = new THREE.Group();
+  const add = (geo, m, px, py, pz, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); o.rotation.x = rx; g.add(o); };
+  add(new THREE.BoxGeometry(.8, .6, 1.3), BOAR_M, 0, .45, 0);
+  add(new THREE.BoxGeometry(.6, .5, .6), BOAR_M, 0, .45, .95);
+  add(new THREE.BoxGeometry(.3, .25, .25), DARK_M, 0, .38, 1.33);
+  add(new THREE.BoxGeometry(.15, .12, 1.1), DARK_M, 0, .8, 0);
+  for (const s of [-1, 1]) add(new THREE.ConeGeometry(.04, .18, 4), TUSK_M, s * .14, .3, 1.3, Math.PI);
+  for (const [px, pz] of [[-.28, .4], [.28, .4], [-.28, -.4], [.28, -.4]]) add(new THREE.BoxGeometry(.16, .3, .16), DARK_M, px, .15, pz);
+  for (const s of [-1, 1]) add(new THREE.SphereGeometry(.04, 6, 4), EYE_Y, s * .25, .55, 1.25);
+  g.position.set(x, H(x, z), z); scene.add(g);
+  return g;
+}
+function makeBear(x, z) {
+  const g = new THREE.Group();
+  const add = (geo, m, px, py, pz) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); g.add(o); };
+  add(new THREE.BoxGeometry(1.0, .9, 1.6), BEAR_M, 0, 1.0, 0);
+  add(new THREE.BoxGeometry(.6, .55, .6), BEAR_M, 0, 1.35, 1.05);
+  add(new THREE.BoxGeometry(.3, .22, .3), DARK_M, 0, 1.25, 1.4);
+  for (const s of [-1, 1]) add(new THREE.BoxGeometry(.18, .18, .12), BEAR_M, s * .22, 1.66, 1.0);
+  for (const [px, pz] of [[-.35, .55], [.35, .55], [-.35, -.55], [.35, -.55]]) add(new THREE.BoxGeometry(.25, .7, .25), DARK_M, px, .35, pz);
+  for (const s of [-1, 1]) add(new THREE.SphereGeometry(.04, 6, 4), EYE_Y, s * .18, 1.42, 1.3);
+  g.position.set(x, H(x, z), z); scene.add(g);
+  return g;
+}
+function spotWhere(pred) {
+  for (let t = 0; t < 2000; t++) {
+    const x = (Math.random() * 2 - 1) * RX, z = (Math.random() * 2 - 1) * RZ, r = R(x, z);
+    if (r > .94) continue;
+    const h = H(x, z);
+    if (!pred(x, z, r, h) || !free(x, z)) continue;
+    return { x, z };
+  }
+  return null;
+}
+function placeBeasts() {
+  const mk = (kind, fn, p) => ANIMALS.push({ kind, mesh: fn(p.x, p.z), x: p.x, z: p.z, hx: p.x, hz: p.z, leash: kind === 'bear' ? 6 : 25, hits: 0, aggro: false, state: 'roam', cd: 0, biteT: 0, zig: 0, wT: rnd(1, 3), vx: 0, vz: 0, dead: false });
+  for (let i = 0; i < 3; i++) { const p = spotWhere((x, z, r, h) => biome(x, z, r, h) === 'forest' && h > .5); if (p) mk('wolf', makeWolf, p); }
+  for (let i = 0; i < 2; i++) { const p = spotWhere((x, z, r, h) => biome(x, z, r, h) === 'forest' && h > .5); if (p) mk('boar', makeBoar, p); }
+  const pb = spotWhere((x, z, r, h) => Math.hypot(x - MX, z - MZ) < 70 && biome(x, z, r, h) === 'rock' && h > 12);
+  if (pb) mk('bear', makeBear, pb);
+}
+function beastHit(n, msg) {
+  if (!godMode) ST.hp = Math.max(0, ST.hp - n);
+  toast(msg);
+}
+function moveBeast(a, mx, mz, sp, dt) {
+  let vx = mx * sp, vz = mz * sp;
+  const hd = Math.hypot(a.hx - a.x, a.hz - a.z);
+  if (hd > a.leash && !a.aggro && a.state !== 'charge') { vx = (a.hx - a.x) / hd * .8; vz = (a.hz - a.z) / hd * .8; }
+  const nx = a.x + vx * dt, nz = a.z + vz * dt, r = R(nx, nz), h = H(nx, nz);
+  const ok = a.kind === 'bear' ? biome(nx, nz, r, h) === 'rock' : biome(nx, nz, r, h) === 'forest';
+  if (h > .3 && ok) { a.x = nx; a.z = nz; }
+  if (vx || vz) a.mesh.rotation.y = Math.atan2(vx, vz);
+  a.mesh.position.set(a.x, H(a.x, a.z), a.z);
+}
+// волки и кабаны не трогают, пока их не заденешь; медведь стерегает гору
+function updateBeasts(dt) {
+  for (const a of ANIMALS) {
+    if (a.dead || !BEASTS.includes(a.kind)) continue;
+    const dx = P.x - a.x, dz = P.z - a.z, d = Math.hypot(dx, dz) || 1;
+    let mx = 0, mz = 0, sp = 0;
+    if (a.kind === 'wolf') {
+      if (!a.aggro && d < 5) a.aggro = true;
+      if (a.aggro && d > 16) a.aggro = false;
+      if (a.aggro) {
+        mx = dx / d; mz = dz / d; sp = 7.5;
+        if (d < 1.3) { a.biteT -= dt; if (a.biteT <= 0) { a.biteT = 1.2; beastHit(10, 'Волк укусил!'); } }
+      }
+    } else if (a.kind === 'boar') {
+      if (a.state === 'roam' && d < 12) a.state = 'charge';
+      if (a.state === 'charge' && d > 18) a.state = 'roam';
+      if (a.state === 'charge') {
+        if (a.cd > 0) a.cd -= dt;
+        else {
+          a.zig += dt * 3;
+          const ang = Math.atan2(dz, dx) + Math.sin(a.zig) * .7; // извистая атака
+          mx = Math.cos(ang); mz = Math.sin(ang); sp = 8;
+          if (d < 1.3) { beastHit(15, 'Кабан боднул!'); a.cd = 3; }
+        }
+      }
+    } else {
+      if (!a.aggro && d < 5) a.aggro = true;
+      if (a.aggro && d > 12) a.aggro = false;
+      if (a.aggro) {
+        mx = dx / d; mz = dz / d; sp = 3.2;
+        if (d < 2) { a.biteT -= dt; if (a.biteT <= 0) { a.biteT = 2; beastHit(20, 'Медведь ударил!'); } }
+      }
+    }
+    if (!mx && !mz) {
+      a.wT -= dt;
+      if (a.wT <= 0) { a.wT = rnd(2, 4); const ang = Math.random() * 6.28; a.vx = Math.cos(ang); a.vz = Math.sin(ang); }
+      mx = a.vx * .5; mz = a.vz * .5; sp = .8;
+    }
+    moveBeast(a, mx, mz, sp, dt);
+  }
+}
+function dropBeast(a) {
+  const drops = a.kind === 'wolf' ? [['wolf_meat', 2, 3], ['wolf_skin', 1, 1]]
+    : a.kind === 'boar' ? [['boar_meat', 3, 5], ['boar_skin', 1, 1]]
+    : [['bear_meat', 6, 9], ['bear_skin', 1, 1]];
+  let ok = true; const txt = [];
+  for (const [id, lo, hi] of drops) {
+    const n = lo + (Math.random() * (hi - lo + 1) | 0);
+    ok = addItem(id, n) && ok;
+    txt.push(`+${n} ${id}`);
+  }
+  toast(ok ? txt.join(', ') : 'Инвентарь полон');
+  renderInv();
+}
+placeBeasts();
+
+function updateAnimals(dt) {
+  for (const a of ANIMALS) {
+    if (a.dead) continue;
+    const dx = P.x - a.x, dz = P.z - a.z, d = Math.hypot(dx, dz) || 1;
+    if (a.kind === 'crab') {
+      if (d < 3.2) a.fleeT = 3;
+      let mx = 0, mz = 0;
+      if (a.fleeT > 0) {
+        a.fleeT -= dt;
+        mx = -dx / d * 3.5; mz = -dz / d * 3.5;
+      } else {
+        a.wT -= dt;
+        if (a.wT <= 0) { a.wT = rnd(2, 4); const ang = Math.random() * 6.28; a.vx = Math.cos(ang) * .4; a.vz = Math.sin(ang) * .4; }
+        mx = a.vx; mz = a.vz;
+        const hd = Math.hypot(a.hx - a.x, a.hz - a.z);
+        if (hd > 5) { mx = (a.hx - a.x) / hd * .8; mz = (a.hz - a.z) / hd * .8; }
+      }
+      const px = a.x, pz = a.z;
+      a.x += mx * dt; a.z += mz * dt;
+      if (R(a.x, a.z) > .93 || H(a.x, a.z) < .2) { a.x = px; a.z = pz; }
+      a.mesh.position.set(a.x, H(a.x, a.z), a.z);
+      if (mx || mz) a.mesh.rotation.y = Math.atan2(mx, mz);
+    } else if (a.kind === 'croc') {
+      if (d < 4) a.mesh.rotation.y = Math.atan2(dx, dz);
+      if (d < 2.2) {
+        a.biteT -= dt;
+        if (a.biteT <= 0) { a.biteT = 1.4; if (!godMode) ST.hp = Math.max(0, ST.hp - 12); toast('Крокодил укусил!'); }
+      } else a.biteT = 0;
+    }
+  }
+}
+function hitAnimal(a) {
+  const t = getTool(), axe = !!(t && t.id === 'stone_axe');
+  if (BEASTS.includes(a.kind)) a.aggro = true;
+  const need = HITS[a.kind][axe ? 1 : 0];
+  a.hits++;
+  if (a.kind === 'crab') a.fleeT = 3;
+  if (a.hits >= need) killAnimal(a);
+  else toast(`${ANIMAL_NAME[a.kind]}: ${a.hits}/${need}`);
+}
+function killAnimal(a) {
+  a.dead = true;
+  scene.remove(a.mesh);
+  ANIMALS.splice(ANIMALS.indexOf(a), 1);
+  if (BEASTS.includes(a.kind)) { dropBeast(a); return; }
+  if (a.kind === 'crab') {
+    const n = 2 + (Math.random() * 2 | 0);
+    toast(addItem('crab_meat', n) ? `+${n} крабового мяса` : 'Инвентарь полон');
+  } else {
+    const m = 4 + (Math.random() * 4 | 0);
+    const ok = addItem('croc_meat', m) && addItem('croc_skin', 1);
+    toast(ok ? `+${m} крокодилье мясо, +1 шкура` : 'Инвентарь полон');
+  }
+  renderInv();
 }
 function getTool() {
   const it = INV[sel];
@@ -755,6 +1532,7 @@ function hitsNeeded(rd, tool) {
     if (tid === 'stone') return 4;
     return 12; // руки
   }
+  if (rd.kind === 'bush') return 1; // сразу собирается
   if (rd.kind === 'batat') {
     return 6; // выкапывается руками
   }
@@ -807,6 +1585,9 @@ function hitHarvest(rd) {
     } else if (rd.kind === 'reed') {
       const n = 2 + (Math.random() * 3 | 0);
       toast(addItem('reed', n) ? `+${n} тростник` : 'Инвентарь полон');
+    } else if (rd.kind === 'bush') {
+      const n = 20 + (Math.random() * 21 | 0); // 20–40 ягод
+      toast(addItem('berry', n) ? `+${n} ягод` : 'Инвентарь полон');
     } else if (rd.kind === 'batat') {
       const n = 2 + (Math.random() * 3 | 0); // 2–4
       toast(addItem('batat', n) ? `+${n} батат` : 'Инвентарь полон');
@@ -834,6 +1615,22 @@ function eatFood() {
   else if (it.id === 'batat') { gain = 18; name = 'батат'; }
   else if (it.id === 'batat_cooked') { gain = 45; name = 'печёный батат'; }
   else if (it.id === 'water_glass') { water = 40; name = 'воду'; }
+  else if (it.id === 'kelp_dry') { gain = 5; name = 'сушёную ламинарию'; }
+  else if (it.id === 'kelp') { gain = 2; name = 'сырую ламинарию'; }
+  else if (it.id === 'crab_meat') { gain = 5; name = 'сырое крабовое мясо'; }
+  else if (it.id === 'crab_meat_cooked') { gain = 15; name = 'жареное крабовое мясо'; }
+  else if (it.id === 'croc_meat') { toast('Сырое крокодилье мясо нельзя — приготови в печи'); return; }
+  else if (it.id === 'wolf_meat_cooked') { gain = 25; name = 'жареное волчее мясо'; }
+  else if (it.id === 'boar_meat_cooked') { gain = 30; name = 'жареное кабанье мясо'; }
+  else if (it.id === 'bear_meat_cooked') { gain = 40; name = 'медвежатину'; }
+  else if (['wolf_meat', 'boar_meat', 'bear_meat'].includes(it.id)) { toast('Сырое мясо нельзя — приготови в печи'); return; }
+  else if (it.id === 'croc_meat_cooked') { gain = 35; name = 'крокодилье мясо'; }
+  else if (it.id === 'berry') {
+    // горсть = 10 ягод = +10 сытости (меньше 10 — съедается всё, сколько есть)
+    const c = Math.min(10, it.n);
+    it.n -= c - 1; // ниже вычтется ещё 1
+    gain = c; name = 'горсть ягод';
+  }
   else return;
   it.n -= 1;
   if (it.n < 1) INV[sel] = null;
@@ -911,10 +1708,49 @@ function useFurniture(b) {
     } else toast(b.fuel > 0 ? `Горит ещё ~${b.fuel.toFixed(1)} ч` : 'Нужно 40 брёвен');
     return;
   }
+  if (b.kind === 'dryer') {
+    if ((b.dried | 0) > 0) {
+      const n = b.dried; b.dried = 0;
+      toast(addItem('kelp_dry', n) ? `Забрал ${n} сушёной ламинарии` : 'Инвентарь полон');
+      renderInv(); return;
+    }
+    if (b.timer > 0) { toast(`Сушится... ${Math.ceil(b.timer)}с`); return; }
+    const k = countItem('kelp');
+    if (k > 0) {
+      const add = Math.min(k, 30 - (b.raw | 0));
+      if (add <= 0) { toast('Сушилка полна'); return; }
+      consume('kelp', add);
+      b.raw = (b.raw | 0) + add; b.timer = 30;
+      toast(`Положил ${add} ламинарии, сушка 30 сек`);
+      renderInv(); return;
+    }
+    toast('Положи сырую ламинарию');
+    return;
+  }
+  if (b.kind === 'stove' && !(b.cooking > 0)) {
+    if (countItem('croc_meat') >= 1 && countItem('log') >= 3) {
+      consume('log', 3); consume('croc_meat', 1);
+      b.cookWhat = 'croc_meat_cooked'; b.cooking = 20;
+      toast('Жарится крокодилье мясо (20 сек)'); renderInv(); return;
+    }
+    for (const [raw, cooked, logs, secs] of [['wolf_meat', 'wolf_meat_cooked', 2, 12], ['boar_meat', 'boar_meat_cooked', 3, 18], ['bear_meat', 'bear_meat_cooked', 4, 25]]) {
+      if (countItem(raw) >= 1 && countItem('log') >= logs) {
+        consume('log', logs); consume(raw, 1);
+        b.cookWhat = cooked; b.cooking = secs;
+        toast(`Жарится мясо (${secs} сек)`); renderInv(); return;
+      }
+    }
+    if (countItem('crab_meat') >= 1 && countItem('log') >= 2) {
+      consume('log', 2); consume('crab_meat', 1);
+      b.cookWhat = 'crab_meat_cooked'; b.cooking = 8;
+      toast('Жарится крабовое мясо (8 сек)'); renderInv(); return;
+    }
+  }
   if (b.kind === 'stove') {
     if (countItem('log') >= 10 && countItem('batat') >= 1) {
       consume('log', 10);
       consume('batat', 1);
+      b.cookWhat = 'batat_cooked';
       b.cooking = 15;
       toast('Готовится батат (15 сек)');
       renderInv();
@@ -929,6 +1765,8 @@ function doAct() {
   else if (ACT.t === 'eat') eatFood();
   else if (ACT.t === 'fill') fillBucket();
   else if (ACT.t === 'plant') plantBatat();
+  else if (ACT.t === 'kelp') harvestKelp(ACT.o);
+  else if (ACT.t === 'animal') hitAnimal(ACT.o);
   else if (ACT.t === 'furn') useFurniture(ACT.o);
   else if (ACT.t === 'harvest_plant') {
     const p = ACT.o;
@@ -940,7 +1778,27 @@ function doAct() {
   }
   else hitHarvest(ACT.o);
 }
+const frustum = new THREE.Frustum(), projView = new THREE.Matrix4(), cullSph = new THREE.Sphere();
+let cullT = 0, cullD = 200;
+function cullOne(obj, x, z, r, y = 0) {
+  cullSph.center.set(x, y, z); cullSph.radius = r;
+  obj.visible = Math.hypot(P.x - x, P.z - z) < cullD && frustum.intersectsSphere(cullSph);
+}
+// скрываем то, что вне кадра или далеко: не рисуем и не тратим видеокарту
+function updateCulling(dt) {
+  cullT -= dt;
+  if (cullT > 0) return;
+  cullT = 0.2;
+  cullD = Math.max(100, scene.fog.far * 0.75);
+  cam.updateMatrixWorld();
+  projView.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+  frustum.setFromProjectionMatrix(projView);
+  for (const c of CHUNKS) cullOne(c.im, c.x, c.z, c.r, 20);
+  for (const b of BUILDINGS) cullOne(b.mesh, b.x, b.z, 6, b.y);
+  for (const lo of LOOSE) cullOne(lo.mesh, lo.x, lo.z, 2, lo.mesh.position.y);
+}
 function updateMech() {
+  checkRespawns();
   let cand = null;
   for (const lo of LOOSE) {
     if (Math.hypot(P.x - lo.x, P.z - lo.z) < 2.2) { cand = { t: 'pick', o: lo }; break; }
@@ -957,7 +1815,7 @@ function updateMech() {
   if (!cand) {
     let bd = 2.5;
     for (const b of BUILDINGS) {
-      if (!['bed', 'desal', 'brazier', 'stove'].includes(b.kind)) continue;
+      if (!['bed', 'desal', 'brazier', 'stove', 'dryer'].includes(b.kind)) continue;
       const d = Math.hypot(P.x - b.x, P.z - b.z);
       if (d < bd) { bd = d; cand = { t: 'furn', o: b }; }
     }
@@ -967,6 +1825,20 @@ function updateMech() {
     for (const p of PLANTED) {
       if (gameHours < p.readyAt) continue;
       if (Math.hypot(P.x - p.x, P.z - p.z) < 2) { cand = { t: 'harvest_plant', o: p }; break; }
+    }
+  }
+  // ламинария в воде (по пояс), у берега
+  if (!cand && H(P.x, P.z) < 0) {
+    for (const k of KELP) {
+      if (k.cool > 0) continue;
+      if (Math.hypot(P.x - k.x, P.z - k.z) < 2.5) { cand = { t: 'kelp', o: k }; break; }
+    }
+  }
+  if (!cand) {
+    let bd = 2.4;
+    for (const an of ANIMALS) {
+      const d = Math.hypot(P.x - an.x, P.z - an.z);
+      if (d < bd) { bd = d; cand = { t: 'animal', o: an }; }
     }
   }
   // ведро в море
@@ -981,7 +1853,7 @@ function updateMech() {
   }
   if (!cand) {
     const it = INV[sel];
-    if (it && (it.id === 'banana' || it.id === 'coconut' || it.id === 'batat' || it.id === 'batat_cooked' || it.id === 'water_glass') && it.n > 0)
+    if (it && (it.id === 'banana' || it.id === 'coconut' || it.id === 'batat' || it.id === 'batat_cooked' || it.id === 'water_glass' || it.id === 'kelp' || it.id === 'kelp_dry' || it.id === 'berry' || it.id === 'crab_meat' || it.id === 'crab_meat_cooked' || it.id === 'croc_meat_cooked' || it.id === 'wolf_meat_cooked' || it.id === 'boar_meat_cooked' || it.id === 'bear_meat_cooked') && it.n > 0)
       cand = { t: 'eat' };
   }
   ACT = cand;
@@ -994,9 +1866,11 @@ function updateMech() {
     else if (cand.t === 'fill') txt = 'Набрать воду';
     else if (cand.t === 'plant') txt = 'Посадить батат';
     else if (cand.t === 'harvest_plant') txt = 'Собрать батат';
+    else if (cand.t === 'animal') txt = 'Ударить: ' + ANIMAL_NAME[cand.o.kind];
+    else if (cand.t === 'kelp') txt = 'Собрать ламинарию';
     else if (cand.t === 'eat') {
       const id = INV[sel].id;
-      const names = { coconut: 'Съесть кокос', banana: 'Съесть банан', batat: 'Съесть батат', batat_cooked: 'Съесть печёный', water_glass: 'Выпить воду' };
+      const names = { coconut: 'Съесть кокос', banana: 'Съесть банан', batat: 'Съесть батат', batat_cooked: 'Съесть печёный', water_glass: 'Выпить воду', kelp: 'Съесть ламинарию', kelp_dry: 'Съесть сушёную', berry: 'Съесть горсть ягод', crab_meat: 'Съесть сырое крабовое', crab_meat_cooked: 'Съесть жареное крабовое', croc_meat_cooked: 'Съесть крокодилье', wolf_meat_cooked: 'Съесть жареное волчее', boar_meat_cooked: 'Съесть жареное кабанье', bear_meat_cooked: 'Съесть медвежатину' };
       txt = names[id] || 'Съесть';
     } else if (cand.t === 'furn') {
       const k = cand.o.kind;
@@ -1004,6 +1878,7 @@ function updateMech() {
       else if (k === 'desal') txt = 'Опреснитель';
       else if (k === 'brazier') txt = 'Мангал';
       else if (k === 'stove') txt = 'Печь';
+      else if (k === 'dryer') txt = 'Сушилка';
     } else {
       const rd = cand.o;
       const tool = getTool();
@@ -1015,7 +1890,7 @@ function updateMech() {
         else txt = 'Нельзя';
       } else {
         const left = Math.max(0, need - rd.hits);
-        txt = rd.kind === 'batat' ? `Выкопать (${left})` : `Бить ${toolLabel(tool)} (${left})`;
+        txt = rd.kind === 'bush' ? 'Собрать ягоды' : rd.kind === 'batat' ? `Выкопать (${left})` : `Бить ${toolLabel(tool)} (${left})`;
       }
     }
     if (txt !== actKey) {
@@ -1025,6 +1900,7 @@ function updateMech() {
   }
 }
 function updateFurniture(dt) {
+  for (const k of KELP) if (k.cool > 0) k.cool -= dt;
   // время
   const prev = gameHours;
   if (!timePaused) gameHours += dt / DAY_SEC * 24;
@@ -1035,11 +1911,20 @@ function updateFurniture(dt) {
       b.timer -= dt;
       if (b.timer <= 0) { b.timer = 0; b.ready = true; toast('Опреснитель готов!'); }
     }
+    if (b.kind === 'dryer' && b.timer > 0) {
+      b.timer -= dt;
+      if (b.timer <= 0) {
+        b.timer = 0;
+        b.dried = (b.dried | 0) + (b.raw | 0); b.raw = 0;
+        toast('Ламинария высохла!');
+      }
+    }
     if (b.kind === 'stove' && b.cooking > 0) {
       b.cooking -= dt;
       if (b.cooking <= 0) {
         b.cooking = 0;
-        toast(addItem('batat_cooked', 1) ? 'Батат испечён!' : 'Нет места для еды');
+        const w = b.cookWhat || 'batat_cooked';
+        toast(addItem(w, 1) ? 'Готово!' : 'Нет места для еды');
         renderInv();
       }
     }
@@ -1077,18 +1962,19 @@ function updateFurniture(dt) {
         b.open += (0 - b.open) * Math.min(1, dt * 1.5);
       }
       b.mesh.rotation.y = b.rot + b.open;
-      if (b.doorHb) {
+      if (b.doorHbs) {
         const ang = b.rot + b.open;
-        const half = (b.doorW || 2.6) / 2;
-        b.doorHb.x = b.x + Math.cos(ang) * half;
-        b.doorHb.z = b.z + Math.sin(ang) * half;
-        b.doorHb.r = 0.7;
+        b.doorHbs.forEach((h, k) => {
+          const t = 0.25 + k * 0.5;
+          h.x = b.x + Math.cos(ang) * t;
+          h.z = b.z - Math.sin(ang) * t;
+        });
       }
     }
   }
 }
 function placeStones() {
-  const geo = new THREE.DodecahedronGeometry(.22), m = mat(0x8a867c);
+  const geo = new THREE.DodecahedronGeometry(.22), m = MT.rock;
   for (let tries = 0; tries < 4000 && LOOSE.length < 200; tries++) {
     const x = (Math.random() * 2 - 1) * RX, z = (Math.random() * 2 - 1) * RZ;
     if (R(x, z) > .9) continue;
@@ -1108,14 +1994,17 @@ buildUI();
 const GRID = 4; // ячейка 4×4 м (площадь платформ ×4 относительно старых 2×2)
 const WALL_H = 3.4; // высота стен/окон/дверей
 const FLOOR_T = 0.28; // толщина платформ/крыш
+const ROOF_DROP = 0.5; // потолок опущен к стенам
 const H_SNAP = 0.5; // дискрет высоты — соседние платформы на одном уровне
 const BUILDINGS = []; // { mesh, type, gx, gy, gz, rot }
 let buildMode = false; // true when placing (preview active)
+let buildRot = 0; // ручной поворот: 0..3 по 90 градусов
 let buildMenuOpen = false;
 let sandbox = false; // бесплатное строительство
 let currentBlueprint = null;
 let previewMesh = null;
 let previewValid = false;
+let previewWhy = '';
 let previewPos = new THREE.Vector3();
 let previewRot = 0;
 
@@ -1143,13 +2032,36 @@ const BUILD_LIST = [
   // мебель — только на платформы
   { id: 'bed', name: 'Кровать', cost: { log: 12, reed: 8 }, kind: 'bed', mat: 'wood', onPlatform: true },
   { id: 'desal', name: 'Опреснитель', cost: { large_stone: 12, log: 6 }, kind: 'desal', mat: 'stone', onPlatform: true },
-  { id: 'swing_door', name: 'Дверь (мебель)', cost: { log: 6, reed: 4 }, kind: 'swing_door', mat: 'wood', onPlatform: true },
+  { id: 'swing_door', name: 'Дверь (мебель)', cost: { log: 6, reed: 4 }, kind: 'swing_door', mat: 'wood', onPlatform: false },
   { id: 'brazier', name: 'Светильник-мангал', cost: { large_stone: 8, log: 4 }, kind: 'brazier', mat: 'stone', onPlatform: true },
+  { id: 'dryer', name: 'Сушилка', cost: { log: 6, reed: 8 }, kind: 'dryer', mat: 'wood', onPlatform: true },
   { id: 'stove', name: 'Печь', cost: { large_stone: 20, stone: 10, log: 5 }, kind: 'stove', mat: 'stone', onPlatform: true },
 ];
 
-const MAT_COL = { reed: 0x9fc24a, wood: 0xa67c52, stone: 0x8a867c };
-const PREVIEW_MAT = new THREE.MeshLambertMaterial({ color: 0x44ff66, transparent: true, opacity: 0.45, depthWrite: false });
+const furnCv = document.createElement('canvas');
+furnCv.width = furnCv.height = 128;
+const furnCx = furnCv.getContext('2d');
+furnCx.fillStyle = '#f2dcae';
+furnCx.fillRect(0, 0, 128, 128);
+for (let i = 0; i < 9; i++) { furnCx.fillStyle = '#d2a964'; furnCx.fillRect(0, i * 14 + 4, 128, 2); }
+for (let i = 0; i < 120; i++) {
+  furnCx.fillStyle = Math.random() < .5 ? '#c99a52' : '#fff3d6';
+  furnCx.fillRect(Math.random() * 128, Math.random() * 128, 3 + Math.random() * 6, 1);
+}
+const furnTex = new THREE.CanvasTexture(furnCv);
+furnTex.wrapS = furnTex.wrapT = THREE.RepeatWrapping;
+const MAT_COL = { reed: 0x9fc24a, wood: 0xa67c52, stone: 0x8a867c, furn_wood: 0xb0763a, furn_reed: 0xb8c24a, furn_stone: 0x8a867c };
+const MAT_TEX = { reed: TEX.reed, wood: TEX.wood, stone: TEX.stone, furn_wood: furnTex, furn_reed: furnTex, furn_stone: furnTex };
+const MAT_ROUGH = { reed: 0.88, wood: 0.82, stone: 0.95, furn_wood: 0.6, furn_reed: 0.6, furn_stone: 0.7 };
+function buildMat(key) {
+  return new THREE.MeshStandardMaterial({
+    color: MAT_COL[key] || 0xa67c52,
+    map: MAT_TEX[key] || null,
+    roughness: MAT_ROUGH[key] != null ? MAT_ROUGH[key] : 0.85,
+    metalness: 0
+  });
+}
+const PREVIEW_MAT = new THREE.MeshStandardMaterial({ color: 0x44ff66, transparent: true, opacity: 0.45, depthWrite: false, roughness: 1, metalness: 0 });
 
 function makeBuildGeo(kind) {
   // Все элементы ровно GRID×GRID по горизонтали — стыкуются краями по сетке
@@ -1222,6 +2134,15 @@ function makeBuildGeo(kind) {
     const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.08, 0.82));
     blanket.position.set(0.35, 0.68, 0);
     g.add(blanket);
+    return g;
+  }
+  if (kind === 'dryer') {
+    // три полки, по 10 ламинарии на полку (всего 30)
+    const g = new THREE.Group();
+    const add = (geo, x, y, z) => { const m = new THREE.Mesh(geo); m.position.set(x, y, z); g.add(m); };
+    for (const sx of [-0.5, 0.5]) for (const sz of [-0.3, 0.3]) add(new THREE.BoxGeometry(0.07, 1.8, 0.07), sx, 0.9, sz);
+    for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(1.0, 0.05, 0.6), 0, 0.35 + i * 0.5, 0);
+    add(new THREE.BoxGeometry(1.1, 0.06, 0.7), 0, 1.85, 0);
     return g;
   }
   if (kind === 'desal') {
@@ -1414,6 +2335,8 @@ function startBuild(bp) {
   if (!canAffordBuild(bp)) { toast('Не хватает ресурсов'); return; }
   currentBlueprint = bp;
   buildMode = true;
+  buildRot = 0;
+  document.getElementById('rotBox').style.display = 'flex';
   buildMenuOpen = false;
   buildMenuEl.style.display = 'none';
   bagOpen = false; craftOpen = false;
@@ -1431,58 +2354,170 @@ function startBuild(bp) {
 
 function cancelBuild() {
   buildMode = false;
+  document.getElementById('rotBox').style.display = 'none';
   currentBlueprint = null;
   if (previewMesh) { scene.remove(previewMesh); previewMesh = null; }
   buildConfirmEl.style.display = 'none';
   buildHintEl.style.display = 'none';
 }
 
+function forcePlace(kind, matKey, x, y, z, rot, typeId) {
+  const isFurn = (BUILD_LIST.find(b => b.id === typeId) || {}).onPlatform;
+  const mat = buildMat(isFurn ? 'furn_' + matKey : matKey);
+  const geo = makeBuildGeo(kind);
+  const mesh = cloneWithMat(geo, mat);
+  mesh.position.set(x, y, z);
+  mesh.rotation.y = rot;
+  mesh.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  scene.add(mesh);
+  const rec = {
+    mesh, type: typeId || kind, kind,
+    x, y, z, rot,
+    open: 0, fuel: 0, timer: 0, hasWater: false, hasCup: false, cooking: 0
+  };
+  BUILDINGS.push(rec);
+  if (kind === 'floor' || kind === 'roof') {
+    rec.hb = { x, z, r: GRID * 0.48, floor: true, top: y + FLOOR_T / 2 };
+  } else if (kind === 'door') {
+    const alongX = Math.abs(Math.cos(rot)) > 0.5;
+    const side = GRID * 0.5 - 0.35;
+    if (alongX) {
+      HB.push({ x: x - side, z, r: 0.38 });
+      HB.push({ x: x + side, z, r: 0.38 });
+    } else {
+      HB.push({ x, z: z - side, r: 0.38 });
+      HB.push({ x, z: z + side, r: 0.38 });
+    }
+  } else if (kind === 'swing_door') {
+    rec.doorW = GRID - 1.0;
+    const half = rec.doorW / 2;
+    // створка: цепочка кругов вдоль полотна (от оси поворота)
+    rec.doorHbs = [];
+    for (let k = 0; k < 6; k++) {
+      const t = 0.25 + k * 0.5;
+      const h = { x: x + Math.cos(rot) * t, z: z - Math.sin(rot) * t, r: 0.3 };
+      rec.doorHbs.push(h);
+      HB.push(h);
+    }
+  } else if (kind === 'wall' || kind === 'window') {
+    // стена перекрывает всю длину: цепочка кругов вдоль стены
+    for (let k = 0; k < 8; k++) {
+      const t = -GRID / 2 + (k + 0.5) * GRID / 8;
+      HB.push({ x: x + Math.cos(rot) * t, z: z - Math.sin(rot) * t, r: 0.3 });
+    }
+  } else if (kind === 'bed' || kind === 'desal' || kind === 'stove' || kind === 'brazier' || kind === 'dryer') {
+    HB.push({ x, z, r: 0.55 });
+  }
+  return rec;
+}
 function placeBuilding() {
   if (!buildMode || !currentBlueprint || !previewValid) {
-    toast('Нельзя поставить здесь');
+    toast(previewWhy || 'Нельзя поставить здесь');
     return;
   }
   const bp = currentBlueprint;
   if (!canAffordBuild(bp)) { toast('Не хватает ресурсов'); cancelBuild(); return; }
   if (!sandbox) Object.entries(bp.cost).forEach(([k, v]) => consume(k, v));
-  const mat = new THREE.MeshLambertMaterial({ color: MAT_COL[bp.mat] });
-  const geo = makeBuildGeo(bp.kind);
-  const mesh = cloneWithMat(geo, mat);
-  mesh.position.copy(previewPos);
-  mesh.rotation.y = previewRot;
-  scene.add(mesh);
-  const rec = {
-    mesh, type: bp.id, kind: bp.kind,
-    x: previewPos.x, y: previewPos.y, z: previewPos.z, rot: previewRot,
-    open: 0, fuel: 0, timer: 0, hasWater: false, hasCup: false, cooking: 0
-  };
-  BUILDINGS.push(rec);
-  if (bp.kind === 'floor' || bp.kind === 'roof') {
-    rec.hb = { x: previewPos.x, z: previewPos.z, r: GRID * 0.48, floor: true, top: previewPos.y + FLOOR_T / 2 };
-  } else if (bp.kind === 'door') {
-    const alongX = Math.abs(Math.cos(previewRot)) > 0.5;
-    const side = GRID * 0.5 - 0.35;
-    if (alongX) {
-      HB.push({ x: previewPos.x - side, z: previewPos.z, r: 0.38 });
-      HB.push({ x: previewPos.x + side, z: previewPos.z, r: 0.38 });
-    } else {
-      HB.push({ x: previewPos.x, z: previewPos.z - side, r: 0.38 });
-      HB.push({ x: previewPos.x, z: previewPos.z + side, r: 0.38 });
-    }
-  } else if (bp.kind === 'swing_door') {
-    rec.doorW = GRID - 1.0;
-    rec.doorHb = { x: previewPos.x + rec.doorW / 2, z: previewPos.z, r: 0.75 };
-    HB.push(rec.doorHb);
-  } else if (bp.kind === 'wall' || bp.kind === 'window') {
-    const alongX = Math.abs(Math.cos(previewRot)) > 0.5;
-    HB.push({ x: previewPos.x, z: previewPos.z, r: (alongX ? 0.35 : GRID * 0.48) + 0.1 });
-  } else if (bp.kind === 'bed' || bp.kind === 'desal' || bp.kind === 'stove' || bp.kind === 'brazier') {
-    HB.push({ x: previewPos.x, z: previewPos.z, r: 0.55 });
-  }
+  forcePlace(bp.kind, bp.mat, previewPos.x, previewPos.y, previewPos.z, previewRot, bp.id);
   toast(sandbox ? 'Построено (песочница): ' + bp.name : 'Построено: ' + bp.name);
   renderInv();
   if (buildMenuOpen) renderBuildMenu();
   if (!canAffordBuild(bp)) cancelBuild();
+}
+// local X после rotY → (cos, -sin) в XZ
+function alongRot(rot, localX, localZ) {
+  return {
+    x: Math.cos(rot) * localX + Math.sin(rot) * localZ,
+    z: -Math.sin(rot) * localX + Math.cos(rot) * localZ
+  };
+}
+// чит: дом 2×8 перед игроком (оси кратны 90°)
+function spawnHouse() {
+  // квантуем взгляд к 4 направлениям
+  const face = Math.round((-P.yaw) / (Math.PI / 2)) * (Math.PI / 2);
+  const fx = Math.round(-Math.sin(face)); // 0,±1
+  const fz = Math.round(-Math.cos(face));
+  const rx = Math.round(Math.cos(face));
+  const rz = Math.round(-Math.sin(face));
+
+  const W = 2, L = 8;
+  // первая клетка пола — 2 шага вперёд от игрока
+  const ox = Math.round(P.x / GRID) * GRID + fx * GRID * 2;
+  const oz = Math.round(P.z / GRID) * GRID + fz * GRID * 2;
+
+  const cell = (u, v) => ({
+    x: ox + fx * u * GRID + rx * (v - 0.5) * GRID,
+    z: oz + fz * u * GRID + rz * (v - 0.5) * GRID
+  });
+
+  // высота — по первой клетке
+  const c0 = cell(0, 0);
+  const avg = snapH(H(c0.x, c0.z));
+  const floorY = avg + FLOOR_T / 2;
+  const wallBottom = avg + FLOOR_T;
+  const wallCenterY = wallBottom + WALL_H / 2;
+  const wallBaseY = wallBottom;
+  const roofY = wallBottom + WALL_H + FLOOR_T / 2 - ROOF_DROP;
+
+  // rot: длинная ось стены = local X
+  const rotSide = Math.atan2(-fz, fx || 0.0001); // вдоль длины дома
+  const rotFront = Math.atan2(-rz, rx || 0.0001); // вдоль ширины
+
+  // полы + крыши
+  for (let u = 0; u < L; u++) {
+    for (let v = 0; v < W; v++) {
+      const c = cell(u, v);
+      forcePlace('floor', 'wood', c.x, floorY, c.z, 0, 'wood_plat');
+      forcePlace('roof', 'wood', c.x, roofY, c.z, 0, 'wood_roof');
+    }
+  }
+
+  // боковые стены на внешних рёбрах (±W/2 = ±1 cell from centerline)
+  for (let u = 0; u < L; u++) {
+    for (const side of [-1, 1]) {
+      const x = ox + fx * u * GRID + rx * side * GRID;
+      const z = oz + fz * u * GRID + rz * side * GRID;
+      if (u === 2 || u === 5) {
+        forcePlace('window', 'wood', x, wallBaseY, z, rotSide, 'wood_win');
+      } else {
+        forcePlace('wall', 'wood', x, wallCenterY, z, rotSide, 'wood_wall');
+      }
+    }
+  }
+  // задняя стена
+  for (let v = 0; v < W; v++) {
+    const c = cell(L - 1, v);
+    const x = c.x + fx * (GRID / 2);
+    const z = c.z + fz * (GRID / 2);
+    forcePlace('wall', 'wood', x, wallCenterY, z, rotFront, 'wood_wall');
+  }
+  // передняя: дверь на v=0, стена на v=1
+  {
+    const cDoor = cell(0, 0);
+    const xD = cDoor.x - fx * (GRID / 2);
+    const zD = cDoor.z - fz * (GRID / 2);
+    forcePlace('door', 'wood', xD, wallBaseY, zD, rotFront, 'wood_door');
+    // створка: pivot слева проёма (local X = -doorW/2 от центра)
+    const doorW = GRID - 1.0;
+    const off = alongRot(rotFront, -doorW / 2, 0);
+    forcePlace('swing_door', 'wood', xD + off.x, wallBaseY, zD + off.z, rotFront, 'swing_door');
+
+    const cWall = cell(0, 1);
+    const xW = cWall.x - fx * (GRID / 2);
+    const zW = cWall.z - fz * (GRID / 2);
+    forcePlace('wall', 'wood', xW, wallCenterY, zW, rotFront, 'wood_wall');
+  }
+
+  const furnY = wallBottom + 0.02;
+  let p = cell(1, 0); forcePlace('bed', 'wood', p.x, furnY, p.z, rotFront, 'bed');
+  p = cell(3, 0); forcePlace('desal', 'stone', p.x, furnY, p.z, 0, 'desal');
+  p = cell(3, 1); forcePlace('stove', 'stone', p.x, furnY, p.z, 0, 'stove');
+  p = cell(5, 0); forcePlace('brazier', 'stone', p.x, furnY, p.z, 0, 'brazier');
+  p = cell(5, 1); forcePlace('brazier', 'stone', p.x, furnY, p.z, 0, 'brazier');
+  BUILDINGS.forEach(b => {
+    if (b.kind === 'brazier' && Math.hypot(b.x - ox, b.z - oz) < GRID * (L + 1)) b.fuel = 10;
+  });
+  toast('Дом построен');
 }
 
 // верх платформы / низ стены (точка опоры)
@@ -1522,7 +2557,7 @@ function findAlignY(wx, wz, kind) {
 }
 function updateBuildPreview() {
   if (!buildMode || !previewMesh || !currentBlueprint) return;
-  const dist = 6;
+  const dist = currentBlueprint && currentBlueprint.onPlatform ? 2 : 3;
   const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
   let wx = P.x + fx * dist;
   let wz = P.z + fz * dist;
@@ -1531,34 +2566,36 @@ function updateBuildPreview() {
 
   let rot = 0;
   if (!isHoriz) {
-    rot = Math.round((-P.yaw) / (Math.PI / 2)) * (Math.PI / 2);
+    rot = buildRot * (Math.PI / 2);
   }
 
   if (kind === 'floor' || kind === 'roof') {
     wx = Math.round(wx / GRID) * GRID;
     wz = Math.round(wz / GRID) * GRID;
     rot = 0;
-  } else if (kind === 'swing_door') {
-    // центр ячейки → влево сильнее + назад
-    wx = Math.round(wx / GRID) * GRID;
-    wz = Math.round(wz / GRID) * GRID;
-    const left = GRID / 2 + 0.55;
-    const back = 0.85;
-    wx -= Math.cos(rot) * left - Math.sin(rot) * back;
-    wz -= Math.sin(rot) * left + Math.cos(rot) * back;
-  } else if (currentBlueprint && currentBlueprint.onPlatform) {
-    // мебель (кроме двери) — строго центр ячейки
-    wx = Math.round(wx / GRID) * GRID;
-    wz = Math.round(wz / GRID) * GRID;
-  } else {
-    const alongX = Math.abs(Math.cos(rot)) > 0.5;
-    if (alongX) {
-      wx = Math.round(wx / GRID) * GRID;
-      wz = Math.round(wz / GRID - 0.5) * GRID + GRID / 2;
-    } else {
-      wz = Math.round(wz / GRID) * GRID;
-      wx = Math.round(wx / GRID - 0.5) * GRID + GRID / 2;
+  } else if (currentBlueprint && currentBlueprint.onPlatform && kind !== 'swing_door') {
+    // мебель: свободная позиция внутри платформы, шаг 0.5 м
+    wx = Math.round(wx * 2) / 2;
+    wz = Math.round(wz * 2) / 2;
+  } else if (kind === 'wall' || kind === 'window' || kind === 'door' || kind === 'swing_door') {
+    // ячейка впереди — по взгляду, сторона ребра — по ручному повороту
+    const vr = Math.round((-P.yaw) / (Math.PI / 2)) * (Math.PI / 2);
+    const vfx = Math.round(-Math.sin(vr)), vfz = Math.round(-Math.cos(vr));
+    const cx = Math.round((P.x + vfx * GRID * 0.75) / GRID) * GRID;
+    const cz = Math.round((P.z + vfz * GRID * 0.75) / GRID) * GRID;
+    const sr = buildRot * (Math.PI / 2);
+    const fxi = Math.round(-Math.sin(sr)), fzi = Math.round(-Math.cos(sr));
+    wx = cx + fxi * (GRID / 2);
+    wz = cz + fzi * (GRID / 2);
+    rot = Math.atan2(-fzi, fxi || 0.0001) + Math.PI / 2;
+    if (kind === 'swing_door') {
+      const doorW = GRID - 1.0;
+      const off = alongRot(rot, -doorW / 2, 0);
+      wx += off.x; wz += off.z;
     }
+  } else {
+    wx = Math.round(wx / GRID) * GRID;
+    wz = Math.round(wz / GRID) * GRID;
   }
 
   const terrain = snapH(H(wx, wz));
@@ -1580,8 +2617,9 @@ function updateBuildPreview() {
     const bottom = aligned != null ? aligned : terrain;
     wy = bottom + FLOOR_T / 2;
   } else if (kind === 'roof') {
+    // ровно на верх стен
     const floorLevel = aligned != null ? aligned : terrain;
-    wy = floorLevel + GRID + FLOOR_T / 2 - 0.25; // чуть ниже
+    wy = floorLevel + FLOOR_T + WALL_H + FLOOR_T / 2 - ROOF_DROP;
   } else if (needPlat) {
     // мебель на платформе — origin снизу
     wy = (platTop != null ? platTop : terrain) + 0.02;
@@ -1591,13 +2629,31 @@ function updateBuildPreview() {
     else wy = bottom;
   }
 
+  let doorOk = true;
+  if (kind === 'swing_door') {
+    // створка только точно в проёме двери
+    doorOk = false;
+    let fr = null, bd = 1.6;
+    for (const b of BUILDINGS) {
+      if (b.kind !== 'door') continue;
+      const d = Math.hypot(b.x - wx, b.z - wz);
+      if (d < bd) { bd = d; fr = b; }
+    }
+    if (fr) {
+      const off = alongRot(fr.rot, -(GRID - 1.0) / 2, 0);
+      wx = fr.x + off.x; wz = fr.z + off.z; wy = fr.y; rot = fr.rot;
+      doorOk = !BUILDINGS.some(b => b.kind === 'swing_door' && Math.hypot(b.x - wx, b.z - wz) < 0.5);
+    }
+  }
   previewPos.set(wx, wy, wz);
   previewRot = rot;
   previewMesh.position.copy(previewPos);
   previewMesh.rotation.y = rot;
 
-  previewValid = R(wx, wz) < 0.94 && terrain > -1;
+  previewValid = R(wx, wz) < 1.0 && terrain > 0.2;
   if (needPlat && platTop == null) previewValid = false;
+  if (kind === 'swing_door') previewValid = doorOk;
+  previewWhy = previewValid ? '' : (needPlat && platTop == null ? 'Сначала поставьте платформу' : kind === 'swing_door' ? 'Дверь ставится только в проём' : R(wx, wz) >= 1 ? 'Слишком близко к воде' : 'Здесь нельзя');
   PREVIEW_MAT.color.setHex(previewValid ? 0x44ff66 : 0xff4444);
   PREVIEW_MAT.opacity = 0.45;
 }
@@ -1676,6 +2732,10 @@ document.getElementById('cheatRespawn').addEventListener('pointerdown', e => {
   e.stopPropagation();
   doRespawn();
 });
+document.getElementById('cheatHouse').addEventListener('pointerdown', e => {
+  e.stopPropagation();
+  spawnHouse();
+});
 btnBuild.addEventListener('pointerdown', e => {
   e.stopPropagation();
   if (buildMode) { cancelBuild(); return; }
@@ -1689,10 +2749,37 @@ btnBuild.addEventListener('pointerdown', e => {
   }
 });
 buildYes.addEventListener('pointerdown', e => { e.stopPropagation(); placeBuilding(); });
+// ---------- тестовый телепорт (читы) ----------
+function teleportTo(kind) {
+  let spot = null;
+  if (kind === 'crab' || kind === 'croc') {
+    const an = ANIMALS.find(a => a.kind === kind && !a.dead);
+    if (!an) { toast('Таких животных нет'); return; }
+    const d = Math.hypot(an.x, an.z) || 1;
+    spot = { x: an.x - an.x / d * 2, z: an.z - an.z / d * 2 }; // чуть в сторону от зверя
+  } else {
+    for (let t = 0; t < 6000 && !spot; t++) {
+      const x = (Math.random() * 2 - 1) * RX, z = (Math.random() * 2 - 1) * RZ, r = R(x, z);
+      if (r > .9) continue;
+      const h = H(x, z);
+      if (h < .5 || biome(x, z, r, h) !== kind || !free(x, z)) continue;
+      spot = { x, z };
+    }
+  }
+  if (!spot) { toast('Не нашёл подходящее место'); return; }
+  P.x = spot.x; P.z = spot.z;
+  toast('Телепорт: ' + (kind === 'forest' ? 'лес' : kind === 'beach' ? 'пляж' : kind === 'rock' ? 'гора' : kind === 'crab' ? 'крабы' : 'крокодилы'));
+}
+for (const [id, kind] of [['tpForest', 'forest'], ['tpBeach', 'beach'], ['tpRock', 'rock'], ['tpCrab', 'crab'], ['tpCroc', 'croc']]) {
+  document.getElementById(id).addEventListener('pointerdown', e => { e.stopPropagation(); teleportTo(kind); });
+}
+document.getElementById('rotL').addEventListener('pointerdown', e => { e.stopPropagation(); buildRot = (buildRot + 3) % 4; });
+document.getElementById('rotR').addEventListener('pointerdown', e => { e.stopPropagation(); buildRot = (buildRot + 1) % 4; });
 buildNo.addEventListener('pointerdown', e => { e.stopPropagation(); cancelBuild(); });
 
 addEventListener('keydown', e => {
   if (e.code === 'KeyE') doAct();
+  if (e.code === 'KeyR' && buildMode) buildRot = (buildRot + 1) % 4;
   if (e.code === 'KeyI') {
     if (buildMode) return; // в режиме строительства инвентарь закрыт
     bagOpen = !bagOpen;
@@ -1761,10 +2848,22 @@ addEventListener('resize', () => {
 // ---------- Цикл ----------
 let hudTxt = '', last = performance.now();
 const ST = { hp: 100, food: 100, water: 100 };
+// бег: удерживаем кнопку или Shift; стамина тратится на бег и восстанавливается в покое
+let stamina = 100, runHeld = false, running = false;
+const btnRunEl = document.getElementById('btnRun');
+btnRunEl.addEventListener('pointerdown', e => { e.stopPropagation(); runHeld = true; btnRunEl.style.background = '#9be05a'; });
+const endRunBtn = () => { runHeld = false; btnRunEl.style.background = ''; };
+btnRunEl.addEventListener('pointerup', endRunBtn);
+btnRunEl.addEventListener('pointercancel', endRunBtn);
+btnRunEl.addEventListener('pointerleave', endRunBtn);
 let foodT = 0, waterT = 0, starveT = 0;
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
 
+  const moving = Math.hypot(mv.x, mv.y) > .1 || keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD;
+  running = (runHeld || keys.ShiftLeft) && moving && stamina > 0;
+  if (running) stamina = Math.max(0, stamina - 15 * dt);
+  else stamina = Math.min(100, stamina + 12 * dt);
   const ix = mv.x + (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
   const iz = -mv.y + (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
   const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
@@ -1773,7 +2872,8 @@ function frame(now) {
   if (len > 1) { wx /= len; wz /= len; }
   if (len > 0) {
     // движение по осям отдельно: у препятствия персонаж скользит вдоль него
-    const nx = P.x + wx * SPEED * dt, nz = P.z + wz * SPEED * dt;
+    const spd = running ? 9 : SPEED;
+    const nx = P.x + wx * spd * dt, nz = P.z + wz * spd * dt;
     if (ok(nx, P.z)) P.x = nx;
     if (ok(P.x, nz)) P.z = nz;
   }
@@ -1791,21 +2891,53 @@ function frame(now) {
   } else {
     ST.hp = 100; ST.food = 100; ST.water = 100;
   }
+
+  // ---- ночной холод ----
+  // тепло: горящий мангал рядом ИЛИ крыша над головой
+  let warm = false;
+  for (const b of BUILDINGS) {
+    if (b.kind === 'brazier' && b.fuel > 0 && Math.hypot(P.x - b.x, P.z - b.z) < 5.5) { warm = true; break; }
+    if (b.kind === 'roof' && Math.abs(P.x - b.x) < GRID * 0.55 && Math.abs(P.z - b.z) < GRID * 0.55) { warm = true; break; }
+  }
+  const nfx = document.getElementById('nightFx');
+  if (nfx) nfx.classList.toggle('cold', nightLevel > 0.4 && !warm);
+  if (!godMode && nightLevel > 0.55 && !warm) {
+    coldT += dt;
+    if (coldT >= 8) {
+      coldT -= 8;
+      ST.hp = Math.max(0, ST.hp - 6);
+      toast('Холодно… нужен огонь или крыша');
+    }
+  } else coldT = 0;
+
   document.getElementById('bH').style.width = ST.hp + '%';
   document.getElementById('bF').style.width = ST.food + '%';
   document.getElementById('bW').style.width = ST.water + '%';
+  document.getElementById('bS').style.width = stamina + '%';
 
   // подброс
   if (yBoost > 0) yBoost = Math.max(0, yBoost - dt * 8);
 
+  updateCulling(dt);
+  updateAnimals(dt);
+  updateBeasts(dt);
   updateMech();
   updateFurniture(dt);
   updateBuildPreview();
   const gh = groundH(P.x, P.z);
   const clock = updateDayNight(dt);
 
+  // анимация шейдеров
+  const tSec = now * 0.001;
+  if (waterMat) waterMat.uniforms.uTime.value = tSec;
+  if (terrainMat) terrainMat.uniforms.uTime.value = tSec;
+  Object.values(MT).forEach(m => {
+    if (m.userData && m.userData.shader) m.userData.shader.uniforms.uTime.value = tSec;
+  });
+
   cam.position.set(P.x, gh + 1.7 + yBoost, P.z);
   cam.rotation.set(P.pitch, P.yaw, 0);
+  if (typeof skyDome !== 'undefined') skyDome.position.copy(cam.position);
   renderer.render(scene, cam);
 
   const t = `<b>Остров (прототип)</b> · ${clock}<br>${BN[biome(P.x, P.z, R(P.x, P.z), H(P.x, P.z))]} · ${Math.round(gh)} м`;
