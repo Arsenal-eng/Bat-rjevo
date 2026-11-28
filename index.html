@@ -30,12 +30,12 @@ canvas{display:block;touch-action:none}
 .craft-info small{opacity:.8;font-size:12px}
 .craft-btn{padding:8px 12px;border:none;border-radius:10px;background:#4caf50;color:#fff;font-weight:600;font-size:13px;white-space:nowrap}
 .craft-btn:disabled{background:#555;opacity:.7}
-#btnRun{position:fixed;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 170px);padding:14px 18px;border:none;border-radius:14px;background:rgba(255,255,255,.9);font-size:16px;font-weight:600;touch-action:none}
+#btnRun{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 170px);padding:14px 18px;border:none;border-radius:14px;background:rgba(255,255,255,.9);font-size:16px;font-weight:600;touch-action:none}
 #btnAct{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 110px);padding:14px 18px;border:none;border-radius:14px;background:rgba(255,255,255,.9);font-size:16px;font-weight:600}
 #toast{position:fixed;top:45%;left:50%;transform:translate(-50%,-50%);color:#fff;text-shadow:0 1px 3px #000;font-size:18px;opacity:0;transition:opacity .3s;pointer-events:none}
 #btnBuild{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;padding:10px 14px;border:none;border-radius:12px;background:rgba(0,0,0,.55);color:#fff;font-size:15px;font-weight:600;z-index:20}
 #btnCheat{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:120px;padding:10px 12px;border:none;border-radius:12px;background:rgba(80,40,120,.75);color:#fff;font-size:13px;font-weight:600;z-index:20}
-#cheatMenu{position:fixed;top:calc(env(safe-area-inset-top,0px) + 56px);right:110px;width:210px;background:rgba(0,0,0,.72);padding:10px;border-radius:12px;display:none;color:#fff;font-size:13px;z-index:25}
+#cheatMenu{position:fixed;top:calc(env(safe-area-inset-top,0px) + 56px);right:110px;width:210px;max-height:70vh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;background:rgba(0,0,0,.72);padding:10px;border-radius:12px;display:none;color:#fff;font-size:13px;z-index:25}
 #cheatMenu h3{margin:0 0 8px;font-size:14px;text-align:center}
 #cheatMenu button{display:block;width:100%;margin:5px 0;padding:9px 10px;border:none;border-radius:8px;background:#5c4a8a;color:#fff;font-weight:600;font-size:13px;text-align:left}
 #cheatMenu button.on{background:#2e7d32}
@@ -57,6 +57,10 @@ canvas{display:block;touch-action:none}
   linear-gradient(180deg,rgba(6,10,28,.4) 0%,rgba(0,0,0,.12) 45%,rgba(4,8,18,.45) 100%);
   mix-blend-mode:multiply}
 #nightFx.cold{box-shadow:inset 0 0 140px rgba(15,35,70,.65)}
+#fearFx{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;background:radial-gradient(ellipse at center,transparent 35%,rgba(60,0,25,.85) 100%)}
+#flyBox{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 210px);flex-direction:column;gap:8px}
+#flyBox button{width:52px;height:52px;border-radius:50%;border:none;background:rgba(255,255,255,.9);font-size:20px;font-weight:600}
+body.nv #nightFx,body.nv #fearFx{display:none!important}
 #rotBox{position:fixed;top:calc(env(safe-area-inset-top,0px) + 150px);right:12px;display:flex;gap:8px}
 #rotBox button{width:52px;height:52px;border-radius:50%;border:none;background:rgba(255,255,255,.9);font-size:26px;font-weight:600}
 </style>
@@ -68,6 +72,7 @@ canvas{display:block;touch-action:none}
   <div class="bar">Сытость<div class="track"><div id="bF" class="fill" style="background:#f0a030"></div></div></div>
   <div class="bar">Вода<div class="track"><div id="bW" class="fill" style="background:#3b9be8"></div></div></div>
   <div class="bar">Стамина<div class="track"><div id="bS" class="fill" style="background:#9be05a"></div></div></div>
+  <div class="bar">Страх<div class="track"><div id="bFe" class="fill" style="background:#8e5bd6"></div></div></div>
 </div>
 <div id="hotbar" class="ui"></div>
 <div id="bag" class="ui" style="display:none"></div>
@@ -89,6 +94,10 @@ canvas{display:block;touch-action:none}
   <button id="tpRock">Телепорт: гора</button>
   <button id="tpCrab">Телепорт: к крабам</button>
   <button id="tpCroc">Телепорт: к крокодилам</button>
+  <button id="cheatSound">Звук: вкл</button>
+  <button id="cheatFear">Страх: вкл</button>
+  <button id="cheatNight">Ночник: выкл</button>
+  <button id="cheatFly">Полёт: выкл</button>
   <button id="cheatRespawn">Респавн</button>
   <button id="cheatHouse">Дом</button>
 </div>
@@ -99,6 +108,8 @@ canvas{display:block;touch-action:none}
   <button id="buildNo">Отмена</button>
 </div>
 <div id="buildHint">Режим строительства — инвентарь закрыт</div>
+<div id="flyBox" class="ui" style="display:none"><button id="flyUp" class="ui">▲</button><button id="flyDown" class="ui">▼</button></div>
+<div id="fearFx"></div>
 <div id="nightFx"></div>
 <button id="btnRun" class="ui">Бег</button>
 <div id="toast"></div>
@@ -720,6 +731,12 @@ function makePalm(b) {
   const rng = (k, s) => Array.from({ length: BK[k].ms.length - s }, (_, q) => s + q);
   return { kind: 'palm', parts: [{ key: 'ptrunk', idx: rng('ptrunk', t0) }, { key: 'frond', idx: rng('frond', f0) }, { key: 'coco', idx: rng('coco', c0) }] };
 }
+const BAN_FRUIT_G = new THREE.CylinderGeometry(.045, .035, .45, 5);
+const BAN_FRUIT_M = new THREE.MeshStandardMaterial({ map: paintTex(x => {
+  x.fillStyle = '#f2d13a'; x.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 140; i++) { x.fillStyle = 'rgba(107,74,30,.55)'; x.beginPath(); x.arc(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 3, 0, 6.28); x.fill(); }
+  x.fillStyle = '#5a3d1a'; x.fillRect(0, 0, 256, 18);
+}), roughness: .6 });
 function makeBanana(b) {
   const s0 = BK.bstem ? BK.bstem.ms.length : 0, l0 = BK.bleaf ? BK.bleaf.ms.length : 0;
   const a = Math.random() * 6.28, lx = Math.cos(a) * .12, lz = Math.sin(a) * .12;
@@ -729,8 +746,14 @@ function makeBanana(b) {
     const f = j * (2 * Math.PI / 7) + rnd(-.2, .2);
     put('bleaf', G.leaf, MT.banLeaf, b, lx + Math.cos(f) * 1.0, 3.0, lz + Math.sin(f) * 1.0, 0, -f, -.3, 1.4, .04, .35);
   }
+  const f0 = BK.bfruit ? BK.bfruit.ms.length : 0;
+  const fa = Math.random() * 6.28;
+  for (let j = 0; j < 4; j++) {
+    const ang = fa + j * Math.PI / 2;
+    put('bfruit', BAN_FRUIT_G, BAN_FRUIT_M, b, lx + Math.cos(ang) * .12, 2.25, lz + Math.sin(ang) * .12, Math.sin(ang) * .35, 0, Math.cos(ang) * .35);
+  }
   const rng = (k, s) => Array.from({ length: BK[k].ms.length - s }, (_, q) => s + q);
-  return { kind: 'banana', parts: [{ key: 'bstem', idx: rng('bstem', s0) }, { key: 'bleaf', idx: rng('bleaf', l0) }] };
+  return { kind: 'banana', parts: [{ key: 'bstem', idx: rng('bstem', s0) }, { key: 'bleaf', idx: rng('bleaf', l0) }, { key: 'bfruit', idx: rng('bfruit', f0) }] };
 }
 function makeTree(b) {
   if (Math.random() < .5) {   // хвойное: ствол и ярусы
@@ -973,21 +996,60 @@ const ITEM_COLORS = {
   stone_axe: '#c0a060', stone_pickaxe: '#a0a0b0',
   bucket: '#8b7355', bucket_water: '#3b9be8', cup: '#c4a574',
   water_glass: '#4fc3f7', batat: '#d4a017', batat_cooked: '#c45c26',
-  kelp: '#3f6b2a', kelp_dry: '#b8a25a', berry: '#c2185b', crab_meat: '#e07a4f', crab_meat_cooked: '#c9582a', croc_meat: '#b5563f', croc_meat_cooked: '#8a3a22', croc_skin: '#6b7a4a', wolf_meat: '#9a9a94', wolf_meat_cooked: '#7a4a2a', wolf_skin: '#8a8478', boar_meat: '#c77b6b', boar_meat_cooked: '#8a4a2e', boar_skin: '#5a4a3a', bear_meat: '#8a3d3d', bear_meat_cooked: '#5a2a1a', bear_skin: '#4a3a2a'
+  kelp: '#3f6b2a', kelp_dry: '#b8a25a', berry: '#c2185b', crab_meat: '#e07a4f', crab_meat_cooked: '#c9582a', croc_meat: '#b5563f', croc_meat_cooked: '#8a3a22', croc_skin: '#6b7a4a', wolf_meat: '#9a9a94', wolf_meat_cooked: '#7a4a2a', wolf_skin: '#8a8478', boar_meat: '#c77b6b', boar_meat_cooked: '#8a4a2e', boar_skin: '#5a4a3a', bear_meat: '#8a3d3d', bear_meat_cooked: '#5a2a1a', bear_skin: '#4a3a2a', spear: '#b0a48a'
 };
-const TOOL_MAX = { stone: 20, stone_axe: 180, stone_pickaxe: 140 };
+const TOOL_MAX = { stone: 20, stone_axe: 180, stone_pickaxe: 140, spear: 120 };
 const ITEM_NAMES = {
   stone: 'камней', reed: 'тростника', log: 'брёвен', large_stone: 'кр.камня',
   banana: 'бананов', coconut: 'кокосов', batat: 'батата',
-  kelp: 'ламинарии', kelp_dry: 'сушёной ламинарии', berry: 'ягод', crab_meat: 'крабового мяса', crab_meat_cooked: 'жареного крабового мяса', croc_meat: 'крокодильего мяса', croc_meat_cooked: 'крокодильего мяса', croc_skin: 'шкуры крокодила', wolf_meat: 'сырого волчьего мяса', wolf_meat_cooked: 'жареного волчьего мяса', wolf_skin: 'волчья шкура', boar_meat: 'сырого кабаньего мяса', boar_meat_cooked: 'жареного кабаньего мяса', boar_skin: 'кабанья шкура', bear_meat: 'сырого медвежьего мяса', bear_meat_cooked: 'жареного медвежьего мяса', bear_skin: 'медвежья шкура' 
+  kelp: 'ламинарии', kelp_dry: 'сушёной ламинарии', berry: 'ягод', crab_meat: 'крабового мяса', crab_meat_cooked: 'жареного крабового мяса', croc_meat: 'крокодильего мяса', croc_meat_cooked: 'крокодильего мяса', croc_skin: 'шкуры крокодила', wolf_meat: 'сырого волчьего мяса', wolf_meat_cooked: 'жареного волчьего мяса', wolf_skin: 'волчья шкура', boar_meat: 'сырого кабаньего мяса', boar_meat_cooked: 'жареного кабаньего мяса', boar_skin: 'кабанья шкура', bear_meat: 'сырого медвежьего мяса', bear_meat_cooked: 'жареного медвежьего мяса', bear_skin: 'медвежья шкура', spear: 'копьё' 
 };
+const ICON_CACHE = {};
+const ICON_SHAPE = { reed: 'stalk', kelp: 'stalk', kelp_dry: 'stalk', banana: 'crescent', banana_log: 'log', log: 'log', stone_axe: 'tool', stone_pickaxe: 'tool', spear: 'tool', bucket: 'cup', cup: 'cup', bucket_water: 'drop', water_glass: 'drop', croc_skin: 'skin', wolf_skin: 'skin', boar_skin: 'skin', bear_skin: 'skin' };
+// картинка предмета для инвентаря: цвет + форма по типу предмета
+function iconURL(id) {
+  if (ICON_CACHE[id]) return ICON_CACHE[id];
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'), col = ITEM_COLORS[id] || '#888';
+  x.fillStyle = '#2b2b2b'; x.fillRect(0, 0, 64, 64);
+  x.fillStyle = col; x.strokeStyle = 'rgba(0,0,0,.55)'; x.lineWidth = 3;
+  const shape = ICON_SHAPE[id] || (id.includes('meat') ? 'meat' : 'disc');
+  if (shape === 'stalk') {
+    x.lineWidth = 4;
+    for (let i = 0; i < 5; i++) { x.beginPath(); x.moveTo(14 + i * 9, 58); x.lineTo(14 + i * 9 + (i % 2 ? 4 : -3), 8 + (i % 3) * 6); x.stroke(); }
+  } else if (shape === 'crescent') {
+    x.lineWidth = 10; x.beginPath(); x.arc(32, 30, 20, .2 * Math.PI, 1.6 * Math.PI); x.stroke();
+  } else if (shape === 'log') {
+    x.fillRect(8, 20, 48, 24); x.strokeRect(8, 20, 48, 24);
+    x.fillStyle = '#e8c79a'; x.beginPath(); x.arc(10, 32, 6, 0, 6.28); x.fill();
+  } else if (shape === 'tool') {
+    x.lineWidth = 6; x.beginPath(); x.moveTo(18, 52); x.lineTo(44, 20); x.stroke();
+    x.fillRect(38, 10, 16, 12); x.strokeRect(38, 10, 16, 12);
+  } else if (shape === 'cup') {
+    x.beginPath(); x.moveTo(14, 16); x.lineTo(50, 16); x.lineTo(44, 52); x.lineTo(20, 52); x.closePath(); x.fill(); x.stroke();
+  } else if (shape === 'drop') {
+    x.beginPath(); x.moveTo(32, 8); x.quadraticCurveTo(54, 36, 32, 54); x.quadraticCurveTo(10, 36, 32, 8); x.fill(); x.stroke();
+  } else if (shape === 'meat') {
+    x.beginPath(); x.ellipse(32, 32, 22, 16, -.3, 0, 6.28); x.fill(); x.stroke();
+    x.strokeStyle = 'rgba(255,255,255,.6)'; x.beginPath(); x.moveTo(18, 36); x.quadraticCurveTo(32, 22, 46, 30); x.stroke(); x.strokeStyle = 'rgba(0,0,0,.55)';
+  } else if (shape === 'skin') {
+    x.beginPath(); x.moveTo(10, 18);
+    for (let i = 0; i < 6; i++) x.quadraticCurveTo(14 + i * 8, i % 2 ? 46 : 14, 18 + i * 8, 32);
+    x.lineTo(54, 50); x.lineTo(10, 50); x.closePath(); x.fill(); x.stroke();
+  } else {
+    x.beginPath(); x.arc(32, 32, 20, 0, 6.28); x.fill(); x.stroke();
+  }
+  const url = c.toDataURL();
+  ICON_CACHE[id] = url;
+  return url;
+}
 function slotHTML(it) {
   if (!it) return '';
   if (it.dur != null) {
     const max = TOOL_MAX[it.id] || 20;
-    return `<div class="ic" style="background:${ITEM_COLORS[it.id] || '#8a867c'}"></div><div class="cnt">${it.dur}/${max}</div>`;
+    return `<div class="ic" style="background-image:url(${iconURL(it.id)});background-size:cover"></div><div class="cnt">${it.dur}/${max}</div>`;
   }
-  return `<div class="ic" style="background:${ITEM_COLORS[it.id] || '#888'}"></div><div class="cnt">${it.n}</div>`;
+  return `<div class="ic" style="background-image:url(${iconURL(it.id)});background-size:cover"></div><div class="cnt">${it.n}</div>`;
 }
 function renderInv() {
   hotSlots.forEach((d, i) => { d.innerHTML = slotHTML(INV[i]); d.style.borderColor = i === sel ? '#ffd54a' : ''; });
@@ -1019,6 +1081,12 @@ const RECIPES = [
     cost: { stone: 4, reed: 4 },
     desc: 'Ломает большие камни (24 уд.). Прочность 140',
     tool: true, make: () => ({ id: 'stone_pickaxe', dur: 140 })
+  },
+  {
+    id: 'spear', name: 'Копьё',
+    cost: { reed: 4, kelp: 4, stone: 1 },
+    desc: 'В бою бьёт в 2 раза сильнее камня',
+    make: () => ({ id: 'spear', dur: 120 })
   },
   {
     id: 'bucket', name: 'Ведро',
@@ -1072,6 +1140,7 @@ function addTool(tool) {
 }
 function doCraft(r) {
   if (!canCraft(r)) { toast('Не хватает ресурсов'); return; }
+  sfxCraft();
   if (INV.every(s => s)) { toast('Нет места в инвентаре'); return; }
   if (!Object.entries(r.cost).every(([k, v]) => consume(k, v))) {
     toast('Ошибка списания'); return;
@@ -1396,6 +1465,8 @@ function placeBeasts() {
   if (pb) mk('bear', makeBear, pb);
 }
 function beastHit(n, msg) {
+  if (flyOn) return; // в полёте звери не достают
+  sfxGrowl();
   if (!godMode) ST.hp = Math.max(0, ST.hp - n);
   toast(msg);
 }
@@ -1491,22 +1562,31 @@ function updateAnimals(dt) {
       if (d < 4) a.mesh.rotation.y = Math.atan2(dx, dz);
       if (d < 2.2) {
         a.biteT -= dt;
-        if (a.biteT <= 0) { a.biteT = 1.4; if (!godMode) ST.hp = Math.max(0, ST.hp - 12); toast('Крокодил укусил!'); }
+        if (a.biteT <= 0) { a.biteT = 1.4; if (!flyOn) { if (!godMode) ST.hp = Math.max(0, ST.hp - 12); toast('Крокодил укусил!'); } }
       } else a.biteT = 0;
     }
   }
 }
 function hitAnimal(a) {
   const t = getTool(), axe = !!(t && t.id === 'stone_axe');
+  const spear = !!(INV[sel] && INV[sel].id === 'spear');
   if (BEASTS.includes(a.kind)) a.aggro = true;
   const need = HITS[a.kind][axe ? 1 : 0];
-  a.hits++;
+  sfxHit('flesh');
+  a.hits += spear && !axe ? 2 : 1; // копьё бьёт в 2 раза сильнее камня
+  if (spear && !axe) {
+    const s = INV[sel];
+    s.dur -= 1;
+    if (s.dur < 1) { INV[sel] = null; toast('Копьё сломалось'); }
+    renderInv();
+  }
   if (a.kind === 'crab') a.fleeT = 3;
   if (a.hits >= need) killAnimal(a);
   else toast(`${ANIMAL_NAME[a.kind]}: ${a.hits}/${need}`);
 }
 function killAnimal(a) {
   a.dead = true;
+  sfxDeath();
   scene.remove(a.mesh);
   ANIMALS.splice(ANIMALS.indexOf(a), 1);
   if (BEASTS.includes(a.kind)) { dropBeast(a); return; }
@@ -1530,6 +1610,7 @@ function hitsNeeded(rd, tool) {
   const tid = tool ? tool.id : null;
   if (rd.kind === 'reed') {
     if (tid === 'stone') return 4;
+    if (tid === 'stone_axe') return 2;
     return 12; // руки
   }
   if (rd.kind === 'bush') return 1; // сразу собирается
@@ -1538,7 +1619,8 @@ function hitsNeeded(rd, tool) {
   }
   if (rd.kind === 'banana') {
     if (tid === 'stone') return 8;
-    return Infinity; // только камень
+    if (tid === 'stone_axe') return 4;
+    return Infinity; // только камень или топор
   }
   if (rd.kind === 'palm') {
     if (tid === 'stone_axe') return 20;
@@ -1575,6 +1657,7 @@ function hitHarvest(rd) {
     }
   }
   rd.hits++;
+  sfxHit(rd.kind === 'palm' || rd.kind === 'banana' ? 'wood' : rd.kind === 'rock' ? 'stone' : rd.kind === 'reed' ? 'reed' : 'wood');
   if (oneHit) rd.hits = need;
   if (rd.hits >= need) {
     removeHarvest(rd);
@@ -1633,6 +1716,7 @@ function eatFood() {
   }
   else return;
   it.n -= 1;
+  sfxEat();
   if (it.n < 1) INV[sel] = null;
   if (gain) {
     ST.food = Math.min(100, ST.food + gain);
@@ -2418,6 +2502,7 @@ function placeBuilding() {
   const bp = currentBlueprint;
   if (!canAffordBuild(bp)) { toast('Не хватает ресурсов'); cancelBuild(); return; }
   if (!sandbox) Object.entries(bp.cost).forEach(([k, v]) => consume(k, v));
+  sfxBuild();
   forcePlace(bp.kind, bp.mat, previewPos.x, previewPos.y, previewPos.z, previewRot, bp.id);
   toast(sandbox ? 'Построено (песочница): ' + bp.name : 'Построено: ' + bp.name);
   renderInv();
@@ -2792,6 +2877,163 @@ addEventListener('keydown', e => {
   if (n >= 1 && n <= 5) { sel = n - 1; renderInv(); }
 });
 
+// ---------- Звук: музыка и фон по времени суток (синтез, без файлов) ----------
+// утро «прекрасно», день «уютно», вечер «холодно», ночь «стремно»
+let AC = null, master = null, soundOn = true, windG = null;
+let padGain = [];
+const BAND_C = [7, 13, 19, 1]; // центры полос: утро, день, вечер, ночь
+function bandGains(h) {
+  const w = BAND_C.map(c => { let d = Math.abs(h - c); d = Math.min(d, 24 - d); return Math.max(0, 1 - d / 4); });
+  const s = w.reduce((a, b) => a + b, 0) || 1;
+  return w.map(x => x / s);
+}
+function audioInit() {
+  if (AC) return;
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  master = AC.createGain(); master.gain.value = .5; master.connect(AC.destination);
+  const pads = [[261.6, 329.6, 392], [196, 246.9, 293.7], [220, 261.6, 329.6], [207.6, 220, 233.1]];
+  pads.forEach(fs => {
+    const g = AC.createGain(); g.gain.value = 0;
+    const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900;
+    g.connect(f); f.connect(master);
+    fs.forEach(fr => {
+      const o = AC.createOscillator(); o.type = 'triangle'; o.frequency.value = fr;
+      const og = AC.createGain(); og.gain.value = .05;
+      o.connect(og); og.connect(g); o.start();
+    });
+    padGain.push(g);
+  });
+  // ветер: зацикленный шум через полосный фильтр
+  const nb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), nd = nb.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const ns = AC.createBufferSource(); ns.buffer = nb; ns.loop = true;
+  const wf = AC.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 600; wf.Q.value = .6;
+  windG = AC.createGain(); windG.gain.value = .02;
+  ns.connect(wf); wf.connect(windG); windG.connect(master); ns.start();
+}
+// ---- звуки действий: шаги, удары, добыча, еда, крафт, стройка ----
+function noiseBurst(dur, vol, freq, type = 'lowpass', q = 1) {
+  if (!AC) return;
+  const len = Math.floor(AC.sampleRate * dur);
+  const buf = AC.createBuffer(1, len, AC.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const s = AC.createBufferSource(); s.buffer = buf;
+  const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+  const g = AC.createGain(); g.gain.value = vol;
+  s.connect(f); f.connect(g); g.connect(master); s.start();
+}
+function sfxStep(b) { noiseBurst(.08, .12, b === 'beach' ? 900 : b === 'forest' ? 600 : 300); }
+function sfxHit(kind) {
+  if (!AC) return;
+  if (kind === 'wood') { playTone(180, 'triangle', .12, .2, 120); noiseBurst(.05, .15, 1500, 'bandpass', 2); }
+  else if (kind === 'stone') noiseBurst(.06, .2, 3000, 'highpass');
+  else if (kind === 'reed') noiseBurst(.25, .1, 4000, 'bandpass', 3);
+  else { playTone(140, 'sine', .15, .25, 90); noiseBurst(.05, .1, 800); }
+}
+function sfxPop() { playTone(900, 'sine', .08, .1, 1400); }
+function sfxEat() { noiseBurst(.12, .2, 1200, 'bandpass', 2); playTone(300, 'triangle', .1, .1, 200); }
+function sfxCraft() { playTone(1200, 'square', .05, .05); }
+function sfxBuild() { playTone(90, 'sine', .25, .3, 60); noiseBurst(.1, .15, 400); }
+function sfxGrowl() { playTone(110, 'sawtooth', .4, .12, 80); }
+function sfxDeath() { playTone(120, 'sine', .3, .2, 50); }
+function playTone(freq, type, dur, vol, slideTo) {
+  if (!AC) return;
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, AC.currentTime);
+  if (slideTo) o.frequency.linearRampToValueAtTime(slideTo, AC.currentTime + dur);
+  g.gain.setValueAtTime(0, AC.currentTime);
+  g.gain.linearRampToValueAtTime(vol, AC.currentTime + .01);
+  g.gain.linearRampToValueAtTime(0, AC.currentTime + dur);
+  o.connect(g); g.connect(master);
+  o.start(); o.stop(AC.currentTime + dur + .05);
+}
+function chirp() { playTone(1800, 'sine', .15, .008, 2100); }
+function cricket() { for (let k = 0; k < 3; k++) setTimeout(() => playTone(3200, 'sine', .04, .003), k * 120); }
+function owl() { playTone(520, 'sine', .6, .05, 380); }
+let audioT = 0;
+let stepAcc = 0, lastPX = 0, lastPZ = 0;
+function audioTick(dt) {
+  if (!AC) return;
+  // шаги: копим пройденное расстояние и играем звук каждые ~2.4 м (или 1.8 м на бегу)
+  stepAcc += Math.hypot(P.x - lastPX, P.z - lastPZ);
+  lastPX = P.x; lastPZ = P.z;
+  if (stepAcc > (running ? 1.8 : 2.4)) { stepAcc = 0; sfxStep(biome(P.x, P.z, R(P.x, P.z), H(P.x, P.z))); }
+  audioT -= dt;
+  if (audioT > 0) return;
+  audioT = .25;
+  const wts = bandGains(dayT * 24);
+  padGain.forEach((g, i) => g.gain.setTargetAtTime(wts[i] * .3, AC.currentTime, .8));
+  windG.gain.setTargetAtTime(.02 + wts[2] * .05 + wts[3] * .08, AC.currentTime, 1);
+  const day = wts[0] + wts[1], night = wts[2] + wts[3];
+  if (Math.random() < .04 * day) chirp();
+  if (Math.random() < .03 * night) cricket();
+  if (Math.random() < .03 * wts[3]) owl();
+}
+addEventListener('pointerdown', () => { audioInit(); if (AC && AC.state === 'suspended') AC.resume(); }, { passive: true });
+document.getElementById('cheatSound').addEventListener('pointerdown', e => {
+  e.stopPropagation();
+  soundOn = !soundOn;
+  if (master) master.gain.value = soundOn ? .5 : 0;
+  e.currentTarget.textContent = soundOn ? 'Звук: вкл' : 'Звук: выкл';
+});
+
+// ---------- Страх ночью: полоска, виньетка, сердцебиение, приглушённый звук ----------
+let fear = 0, fearOn = true, heartT = 0;
+const fearFxEl = document.getElementById('fearFx');
+function updateFear(dt, warm) {
+  if (!fearOn || godMode || nvOn) fear = Math.max(0, fear - 20 * dt);
+  else if (nightLevel > .4 && !warm) fear = Math.min(100, fear + 6 * dt);
+  else fear = Math.max(0, fear - (warm ? 10 : 3) * dt);
+  fearFxEl.style.opacity = (fear / 100 * .85).toFixed(2);
+  document.getElementById('bFe').style.width = fear + '%';
+  if (AC && soundOn && master) master.gain.setTargetAtTime(.5 * (1 - fear / 250), AC.currentTime, .5);
+  if (AC && fear > 50) {
+    heartT -= dt;
+    if (heartT <= 0) {
+      heartT = 1.2 - (fear - 50) / 100;
+      playTone(55, 'sine', .15, .18, 40);
+      setTimeout(() => playTone(50, 'sine', .12, .14, 35), 180);
+    }
+  }
+}
+let nvOn = false;
+document.getElementById('cheatNight').addEventListener('pointerdown', e => {
+  e.stopPropagation();
+  nvOn = !nvOn;
+  document.body.classList.toggle('nv', nvOn);
+  e.currentTarget.textContent = nvOn ? 'Ночник: вкл' : 'Ночник: выкл';
+});
+document.getElementById('cheatFear').addEventListener('pointerdown', e => {
+  e.stopPropagation();
+  fearOn = !fearOn;
+  e.currentTarget.textContent = fearOn ? 'Страх: вкл' : 'Страх: выкл';
+});
+
+// ---------- Полёт (чит): кнопки вверх/вниз, сквозь стены ----------
+let flyOn = false, flyAlt = 0, flyUp = false, flyDown = false;
+const flyBox = document.getElementById('flyBox');
+function updateFly(dt) {
+  // высота считается от уровня моря, а не от земли
+  if (flyOn) flyAlt = clamp(flyAlt + ((flyUp ? 1 : 0) - (flyDown ? 1 : 0)) * 6 * dt, 0, 120);
+}
+function holdBtn(id, set) {
+  const el = document.getElementById(id);
+  el.addEventListener('pointerdown', e => { e.stopPropagation(); set(true); });
+  const end = () => set(false);
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('pointerleave', end);
+}
+holdBtn('flyUp', v => flyUp = v);
+holdBtn('flyDown', v => flyDown = v);
+document.getElementById('cheatFly').addEventListener('pointerdown', e => {
+  e.stopPropagation();
+  flyOn = !flyOn;
+  if (flyOn) flyAlt = Math.max(flyAlt, groundH(P.x, P.z) + 1.7);
+  flyBox.style.display = flyOn ? 'flex' : 'none';
+  e.currentTarget.textContent = flyOn ? 'Полёт: вкл' : 'Полёт: выкл';
+});
+
 // ---------- Камера и управление ----------
 const keys = {}, mv = { x: 0, y: 0 };
 let joy = null, look = null;
@@ -2835,7 +3077,7 @@ addEventListener('touchmove', e => {
   // разрешаем скролл внутри меню крафта/строительства
   let t = e.target;
   while (t && t !== document.body) {
-    if (t === craftEl || t === buildMenuEl || t.id === 'craft' || t.id === 'buildMenu') return;
+    if (t === craftEl || t === buildMenuEl || t.id === 'craft' || t.id === 'buildMenu' || t.id === 'cheatMenu') return;
     t = t.parentElement;
   }
   e.preventDefault();
@@ -2851,7 +3093,7 @@ const ST = { hp: 100, food: 100, water: 100 };
 // бег: удерживаем кнопку или Shift; стамина тратится на бег и восстанавливается в покое
 let stamina = 100, runHeld = false, running = false;
 const btnRunEl = document.getElementById('btnRun');
-btnRunEl.addEventListener('pointerdown', e => { e.stopPropagation(); runHeld = true; btnRunEl.style.background = '#9be05a'; });
+btnRunEl.addEventListener('pointerdown', e => { runHeld = true; btnRunEl.style.background = '#9be05a'; });
 const endRunBtn = () => { runHeld = false; btnRunEl.style.background = ''; };
 btnRunEl.addEventListener('pointerup', endRunBtn);
 btnRunEl.addEventListener('pointercancel', endRunBtn);
@@ -2872,10 +3114,10 @@ function frame(now) {
   if (len > 1) { wx /= len; wz /= len; }
   if (len > 0) {
     // движение по осям отдельно: у препятствия персонаж скользит вдоль него
-    const spd = running ? 9 : SPEED;
+    const spd = flyOn ? 12 : running ? 9 : SPEED;
     const nx = P.x + wx * spd * dt, nz = P.z + wz * spd * dt;
-    if (ok(nx, P.z)) P.x = nx;
-    if (ok(P.x, nz)) P.z = nz;
+    if (flyOn || ok(nx, P.z)) P.x = nx;
+    if (flyOn || ok(P.x, nz)) P.z = nz;
   }
 
   // ---- выживание ----
@@ -2909,6 +3151,8 @@ function frame(now) {
       toast('Холодно… нужен огонь или крыша');
     }
   } else coldT = 0;
+  updateFear(dt, warm);
+  updateFly(dt);
 
   document.getElementById('bH').style.width = ST.hp + '%';
   document.getElementById('bF').style.width = ST.food + '%';
@@ -2919,6 +3163,7 @@ function frame(now) {
   if (yBoost > 0) yBoost = Math.max(0, yBoost - dt * 8);
 
   updateCulling(dt);
+  audioTick(dt);
   updateAnimals(dt);
   updateBeasts(dt);
   updateMech();
@@ -2935,7 +3180,7 @@ function frame(now) {
     if (m.userData && m.userData.shader) m.userData.shader.uniforms.uTime.value = tSec;
   });
 
-  cam.position.set(P.x, gh + 1.7 + yBoost, P.z);
+  cam.position.set(P.x, flyOn ? Math.max(flyAlt, gh + 1.7) : gh + 1.7 + yBoost, P.z);
   cam.rotation.set(P.pitch, P.yaw, 0);
   if (typeof skyDome !== 'undefined') skyDome.position.copy(cam.position);
   renderer.render(scene, cam);
