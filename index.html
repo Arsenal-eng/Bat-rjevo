@@ -61,8 +61,19 @@ canvas{display:block;touch-action:none}
 #nightFx.cold{box-shadow:inset 0 0 140px rgba(15,35,70,.65)}
 #tradeBox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:280px;background:rgba(20,20,20,.92);color:#fff;padding:14px;border-radius:14px;flex-direction:column;gap:8px;z-index:30}
 #tradeBox button{padding:10px;border:none;border-radius:10px;background:#fff;font-weight:600}
-#trTalk{font-style:italic;opacity:.85;min-height:40px;font-size:14px}
+#trTalk{font-style:italic;opacity:.85;min-height:40px;font-size:14px;white-space:pre-line}
 .trT{font-weight:700;font-size:16px}
+#marketBox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:290px;background:rgba(20,20,20,.92);color:#fff;padding:14px;border-radius:14px;flex-direction:column;gap:8px;z-index:30}
+#marketBox button{padding:10px;border:none;border-radius:10px;background:#fff;font-weight:600}
+#mkStatus{font-size:13px;opacity:.9}
+#hutMine{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 250px);padding:10px 14px;border:none;border-radius:12px;background:#fff;font-weight:600;z-index:22}
+#hutBox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:260px;background:rgba(20,20,20,.92);color:#fff;padding:14px;border-radius:14px;flex-direction:column;gap:8px;z-index:30}
+#hutBox button{padding:10px;border:none;border-radius:10px;background:#fff;font-weight:600}
+#chestBox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:330px;max-height:80vh;overflow-y:auto;background:rgba(20,20,20,.92);color:#fff;padding:12px;border-radius:14px;flex-direction:column;gap:8px;z-index:30}
+#chestGrid{display:grid;grid-template-columns:repeat(6,46px);gap:4px}
+#chestInv{display:grid;grid-template-columns:repeat(5,46px);gap:4px}
+#chestGrid .slot,#chestInv .slot{width:46px;height:46px}
+#chestBox button{padding:10px;border:none;border-radius:10px;background:#fff;font-weight:600}
 #raftCtl{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 200px);display:flex;justify-content:space-between;align-items:center;z-index:22}
 .oar{width:96px;height:96px;border-radius:20px;background:rgba(120,80,40,.85);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;touch-action:none}
 .raftMid{display:flex;flex-direction:column;gap:10px}
@@ -72,6 +83,8 @@ canvas{display:block;touch-action:none}
 #flyBox{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 210px);flex-direction:column;gap:8px}
 #flyBox button{width:52px;height:52px;border-radius:50%;border:none;background:rgba(255,255,255,.9);font-size:20px;font-weight:600}
 body.nv #nightFx,body.nv #fearFx{display:none!important}
+#elderArrow{position:fixed;top:calc(env(safe-area-inset-top,0px) + 118px);left:50%;transform:translateX(-50%);flex-direction:column;align-items:center;gap:4px;pointer-events:none;z-index:21;color:#fff;text-shadow:0 1px 3px #000;font-size:14px}
+#elderArrow .arr{transition:transform .15s}
 #rotBox{position:fixed;top:calc(env(safe-area-inset-top,0px) + 150px);right:12px;display:flex;gap:8px}
 #rotBox button{width:52px;height:52px;border-radius:50%;border:none;background:rgba(255,255,255,.9);font-size:26px;font-weight:600}
 </style>
@@ -85,6 +98,7 @@ body.nv #nightFx,body.nv #fearFx{display:none!important}
   <div class="bar">Стамина<div class="track"><div id="bS" class="fill" style="background:#9be05a"></div></div></div>
   <div class="bar">Страх<div class="track"><div id="bFe" class="fill" style="background:#8e5bd6"></div></div></div>
 </div>
+<div id="elderArrow" style="display:none"><svg class="arr" viewBox="0 0 24 24" width="56" height="56"><path d="M12 2 L22 20 L12 15 L2 20 Z" fill="#ffd54a" stroke="#000" stroke-width="1"/></svg><div class="txt"></div></div>
 <div id="hotbar" class="ui"></div>
 <div id="bag" class="ui" style="display:none"></div>
 <div id="craft" class="ui" style="display:none"></div>
@@ -112,6 +126,7 @@ body.nv #nightFx,body.nv #fearFx{display:none!important}
   <button id="cheatNight">Ночник: выкл</button>
   <button id="cheatFly">Полёт: выкл</button>
   <button id="cheatRain">Дождь: выкл</button>
+  <button id="cheatGold">Бесконечное золото: выкл</button>
   <button id="cheatFree">Все крафты бесплатные</button>
   <button id="cheatRespawn">Респавн</button>
   <button id="cheatHouse">Дом</button>
@@ -124,6 +139,10 @@ body.nv #nightFx,body.nv #fearFx{display:none!important}
 </div>
 <div id="buildHint">Режим строительства — инвентарь закрыт</div>
 <div id="flyBox" class="ui" style="display:none"><button id="flyUp" class="ui">▲</button><button id="flyDown" class="ui">▼</button></div>
+<div id="marketBox" class="ui" style="display:none"><div class="trT">Рынок</div><div id="mkStatus"></div><div style="font-size:13px">Золото можно обменять на:</div><button id="mkIron" class="ui">Железо (1 → 3, выгоднее)</button><button id="mkCopper" class="ui">Медь (1 → 2)</button><button id="mkTea" class="ui">Листья чая (1 → 40)</button><button id="mkTobacco" class="ui">Листья табака (1 → 2)</button><button id="mkCharcoal" class="ui">Уголь (1 → 2)</button><button id="mkPipe" class="ui">Трубка из глины (2 золота)</button><button id="mkClose" class="ui">Закрыть</button></div>
+<button id="hutMine" class="ui" style="display:none">Мой шалаш</button>
+<div id="hutBox" class="ui" style="display:none"><div class="trT">В шалаше</div><button id="hutX" class="ui">Скрыть окно</button><button id="hutCandle" class="ui">Зажечь свечу</button><button id="hutClose" class="ui">Закрыть вход</button><button id="hutOpen" class="ui">Открыть вход</button><button id="hutSleep" class="ui">Спать (6–9 ч)</button><button id="hutLeave" class="ui">Выйти</button></div>
+<div id="chestBox" class="ui" style="display:none"><div class="trT">Сундук (30 слотов)</div><div id="chestGrid"></div><div class="trT" style="font-size:13px">Ваш инвентарь</div><div id="chestInv"></div><button id="chestClose" class="ui">Закрыть</button></div>
 <div id="tradeBox" class="ui" style="display:none">
   <div class="trT" id="trTitle">Житель</div>
   <div id="trTalk"></div>
@@ -133,7 +152,7 @@ body.nv #nightFx,body.nv #fearFx{display:none!important}
   <button id="trTopicS" class="ui">Про море</button>
   <button id="trTopicH" class="ui">Про дом</button>
   <button id="trTopicB" class="ui">Про купание</button>
-  <button id="trAtk" class="ui">Напасть</button>
+  <button id="trTopicT" class="ui">Про чай и табак</button>
   <button id="trClose" class="ui">Закрыть</button>
 </div>
 <div id="raftCtl" class="ui" style="display:none">
@@ -326,7 +345,7 @@ moon.position.set(-80, 40, -60);
 scene.add(moon);
 
 // ---------- Сутки: 24 игровых часа = 8 реальных минут ----------
-const DAY_SEC = 480; // полный цикл в секундах
+const DAY_SEC = 720; // полный цикл в секундах (~12 мин, ×1.5 от прежних 8)
 let dayT = 0.30; // старт ~7:12 утра (0=полночь, 0.5=полдень)
 let timePaused = false;
 let oneHit = false;
@@ -755,6 +774,18 @@ const MT = {
 };
 // ветер на листву/траву/тростник
 ['palm', 'banLeaf', 'pine', 'broad', 'bush', 'grass', 'reed', 'batatLeaf'].forEach(k => applyWindToMaterial(MT[k]));
+// неровная форма для камней: вершины слегка смещаются, каждая глыба разна
+function jitterGeo(geo, amt) {
+  const p = geo.attributes.position, seen = new Map();
+  for (let i = 0; i < p.count; i++) {
+    const key = `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;
+    if (!seen.has(key)) seen.set(key, [1 + (Math.random() * 2 - 1) * amt, 1 + (Math.random() * 2 - 1) * amt, 1 + (Math.random() * 2 - 1) * amt]);
+    const f = seen.get(key);
+    p.setXYZ(i, p.getX(i) * f[0], p.getY(i) * f[1], p.getZ(i) * f[2]);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
 const G = {
   stalk: new THREE.CylinderGeometry(.03, .04, 1, 4),
   trunk: new THREE.CylinderGeometry(.16, .22, 1, 6),
@@ -764,7 +795,7 @@ const G = {
   cone: new THREE.ConeGeometry(1, 1, 7),
   ball: new THREE.SphereGeometry(1, 7, 5),
   blade: new THREE.ConeGeometry(.05, 1, 3),
-  rock: new THREE.DodecahedronGeometry(1)
+  rock: jitterGeo(new THREE.IcosahedronGeometry(1, 1), .35)
 };
 const BK = {};   // ключ части -> { geo, mat, ms: [матрицы экземпляров] }
 const HB = [];   // хитбоксы: круги {x, z, r}
@@ -940,7 +971,7 @@ const TYPES = [
 const KELP = [];
 const KELP_M = mat(0x3f6b2a);
 function placeKelp() {
-  for (let tries = 0; tries < 3000 && KELP.length < 90; tries++) {
+  for (let tries = 0; tries < 9000 && KELP.length < 270; tries++) {
     const x = (Math.random() * 2 - 1) * RX, z = (Math.random() * 2 - 1) * RZ, r = R(x, z);
     if (r < .8 || r > 1.02) continue;
     const h = H(x, z);
@@ -1239,12 +1270,31 @@ for (let i = 0, tries = 0; i < 36 && tries < 800; tries++) {
   if (HUT_POS.some(h => Math.hypot(h.x - x, h.z - z) < 9)) continue;
   HUT_POS.push({ x, z });
   const hut = makeBuildGeo('hut');
+  tintHut(hut, 0x6b5a34);
   hut.position.set(x, swH(x, z), z);
   hut.rotation.y = Math.random() * 6.28;
   scene.add(hut);
   HB.push({ x, z, r: 0.85 });
   i++;
 }
+function kelpPatch(bx, bz, hFn, count) {
+  let placed = 0;
+  for (let t = 0; t < count * 40 && placed < count; t++) {
+    const x = rnd(bx[0], bx[1]), z = rnd(bz[0], bz[1]);
+    const h = hFn(x, z);
+    if (h > -.3 || h < -1.1 || HB.some(o => Math.hypot(x - o.x, z - o.z) < o.r + PR)) continue;
+    const s = rnd(.8, 1.2);
+    const base = new THREE.Matrix4().compose(new THREE.Vector3(x, h, z),
+      new THREE.Quaternion().setFromAxisAngle(UP, Math.random() * 6.28), new THREE.Vector3(s, s, s));
+    const start = BK.kelp ? BK.kelp.ms.length : 0;
+    const n = 3 + (Math.random() * 3 | 0);
+    for (let j = 0; j < n; j++) put('kelp', G.blade, KELP_M, base, rnd(-.25, .25), 1.2, rnd(-.25, .25), rnd(-.15, .15), 0, rnd(-.15, .15), 2.2, 2.4, .5);
+    KELP.push({ x, z, idx: Array.from({ length: BK.kelp.ms.length - start }, (_, k) => start + k), cool: 0 });
+    placed++;
+  }
+}
+kelpPatch([-200, 200], [-680, -440], bananaH, 90);
+kelpPatch([SW.cx - 180, SW.cx + 180], [SW.cz - 140, SW.cz + 140], swH, 90);
 const CHUNK = 50, CHUNKS = [];
 const TEX_LOD_DIST = 70; // дальше — без детальных карт
 function makeFarMat(src) {
@@ -1351,17 +1401,17 @@ const ITEM_COLORS = {
   log: '#a67c52', coconut: '#6b3a1e', large_stone: '#9a9690',
   stone_axe: '#c0a060', stone_pickaxe: '#a0a0b0',
   bucket: '#8b7355', bucket_water: '#3b9be8', cup: '#c4a574',
-  water_glass: '#4fc3f7', batat: '#d4a017', batat_cooked: '#c45c26',
-  kelp: '#3f6b2a', kelp_dry: '#b8a25a', berry: '#c2185b', crab_meat: '#e07a4f', crab_meat_cooked: '#c9582a', croc_meat: '#b5563f', croc_meat_cooked: '#8a3a22', croc_skin: '#6b7a4a', wolf_meat: '#9a9a94', wolf_meat_cooked: '#7a4a2a', wolf_skin: '#8a8478', boar_meat: '#c77b6b', boar_meat_cooked: '#8a4a2e', boar_skin: '#5a4a3a', bear_meat: '#8a3d3d', bear_meat_cooked: '#5a2a1a', bear_skin: '#4a3a2a', spear: '#b0a48a', flint: '#1a1a1a', mushroom: '#c0392b', mushroom_cooked: '#8a6a3a', raw_copper: '#b87333', raw_iron: '#7a7f86', raw_gold: '#e0b92a'
+  water_glass: '#4fc3f7', water_bottle: '#3d9be0', batat: '#d4a017', batat_cooked: '#c45c26',
+  kelp: '#3f6b2a', kelp_dry: '#b8a25a', berry: '#c2185b', crab_meat: '#e07a4f', crab_meat_cooked: '#c9582a', croc_meat: '#b5563f', croc_meat_cooked: '#8a3a22', croc_skin: '#6b7a4a', wolf_meat: '#9a9a94', wolf_meat_cooked: '#7a4a2a', wolf_skin: '#8a8478', boar_meat: '#c77b6b', boar_meat_cooked: '#8a4a2e', boar_skin: '#5a4a3a', bear_meat: '#8a3d3d', bear_meat_cooked: '#5a2a1a', bear_skin: '#4a3a2a', spear: '#b0a48a', flint: '#1a1a1a', mushroom: '#c0392b', mushroom_cooked: '#8a6a3a', raw_copper: '#b87333', raw_iron: '#7a7f86', iron: '#9aa0a8', cabinet: '#6a6e74', cup_tea: '#8a6a3a', cup_soup: '#b07a3a', cup_rich: '#8a4a2a', raw_gold: '#e0b92a', tea_leaf: '#5a7a3a', tobacco_leaf: '#7a6a3a', charcoal: '#222222'
 };
 const TOOL_MAX = { stone: 20, stone_axe: 180, stone_pickaxe: 140, spear: 120, flint: 10 };
 const ITEM_NAMES = {
   stone: 'камней', reed: 'тростника', log: 'брёвен', large_stone: 'кр.камня',
   banana: 'бананов', coconut: 'кокосов', batat: 'батата',
-  kelp: 'ламинарии', kelp_dry: 'сушёной ламинарии', berry: 'ягод', crab_meat: 'крабового мяса', crab_meat_cooked: 'жареного крабового мяса', croc_meat: 'крокодильего мяса', croc_meat_cooked: 'крокодильего мяса', croc_skin: 'шкуры крокодила', wolf_meat: 'сырого волчьего мяса', wolf_meat_cooked: 'жареного волчьего мяса', wolf_skin: 'волчья шкура', boar_meat: 'сырого кабаньего мяса', boar_meat_cooked: 'жареного кабаньего мяса', boar_skin: 'кабанья шкура', bear_meat: 'сырого медвежьего мяса', bear_meat_cooked: 'жареного медвежьего мяса', bear_skin: 'медвежья шкура', spear: 'копьё', flint: 'кремнемь', mushroom: 'грибов', mushroom_cooked: 'жареных грибов', raw_copper: 'сырой меди', raw_iron: 'сырого железа', raw_gold: 'сырого золота' 
+  kelp: 'ламинарии', kelp_dry: 'сушёной ламинарии', berry: 'ягод', crab_meat: 'крабового мяса', crab_meat_cooked: 'жареного крабового мяса', croc_meat: 'крокодильего мяса', croc_meat_cooked: 'крокодильего мяса', croc_skin: 'шкуры крокодила', wolf_meat: 'сырого волчьего мяса', wolf_meat_cooked: 'жареного волчьего мяса', wolf_skin: 'волчья шкура', boar_meat: 'сырого кабаньего мяса', boar_meat_cooked: 'жареного кабаньего мяса', boar_skin: 'кабанья шкура', bear_meat: 'сырого медвежьего мяса', bear_meat_cooked: 'жареного медвежьего мяса', bear_skin: 'медвежья шкура', spear: 'копьё', flint: 'кремнемь', mushroom: 'грибов', mushroom_cooked: 'жареных грибов', raw_copper: 'сырой меди', raw_iron: 'сырого железа', iron: 'железо', cup_tea: 'кружка чая', cup_soup: 'кружка простого супа', cup_rich: 'кружка сытного супа', raw_gold: 'сырого золота', chainmail: 'кольчуга', pipe: 'трубка', tea_leaf: 'листья чая', tobacco_leaf: 'листья табака', charcoal: 'уголь', water_bottle: 'бутылка воды', water_glass: 'стакан воды'
 };
 const ICON_CACHE = {};
-const ICON_SHAPE = { flint: 'flint', reed: 'stalk', kelp: 'stalk', kelp_dry: 'stalk', banana: 'crescent', banana_log: 'log', log: 'log', stone_axe: 'tool', stone_pickaxe: 'tool', spear: 'tool', bucket: 'cup', cup: 'cup', bucket_water: 'drop', water_glass: 'drop', croc_skin: 'skin', wolf_skin: 'skin', boar_skin: 'skin', bear_skin: 'skin' };
+const ICON_SHAPE = { flint: 'flint', reed: 'stalk', kelp: 'stalk', kelp_dry: 'stalk', banana: 'crescent', banana_log: 'log', log: 'log', stone_axe: 'tool', stone_pickaxe: 'tool', spear: 'tool', bucket: 'cup', cup: 'cup', bucket_water: 'drop', water_glass: 'drop', water_bottle: 'drop', croc_skin: 'skin', wolf_skin: 'skin', boar_skin: 'skin', bear_skin: 'skin' };
 // картинка предмета для инвентаря: цвет + форма по типу предмета
 function iconURL(id) {
   if (ICON_CACHE[id]) return ICON_CACHE[id];
@@ -1444,6 +1494,18 @@ const RECIPES = [
     tool: true, make: () => ({ id: 'stone_pickaxe', dur: 140 })
   },
   {
+    id: 'chainmail', name: 'Кольчуга',
+    cost: { raw_iron: 2 },
+    desc: '2 железной руды. Звери бьют в 2 раза слабее, скорость −25%',
+    make: () => ({ id: 'chainmail', n: 1 })
+  },
+  {
+    id: 'leather', name: 'Кожаная одежда',
+    cost: {}, skins: 2,
+    desc: '2 шкуры (любые). Ночью не мёрзнешь, скорость −10%',
+    make: () => ({ id: 'leather_clothes', n: 1 })
+  },
+  {
     id: 'spear', name: 'Копьё',
     cost: { reed: 4, kelp: 4, stone: 1 },
     desc: 'В бою бьёт в 2 раза сильнее камня',
@@ -1490,7 +1552,33 @@ function consume(id, amount) {
   }
   return left === 0;
 }
+const SKIN_IDS = ['croc_skin', 'wolf_skin', 'boar_skin', 'bear_skin'];
+let wearLeather = false, wearChain = false;
+function skinCount() { return SKIN_IDS.reduce((a, id) => a + countItem(id), 0); }
+function consumeSkins(n) {
+  if (skinCount() < n) return false;
+  let left = n;
+  for (const id of SKIN_IDS) {
+    const c = Math.min(left, countItem(id));
+    if (c > 0) { consume(id, c); left -= c; }
+    if (left <= 0) break;
+  }
+  return true;
+}
+function wearChainNow() {
+  wearChain = true;
+  INV[sel] = null;
+  toast('Кольчуга надета: звери бьют слабее, скорость −25%');
+  renderInv();
+}
+function wearLeatherNow() {
+  wearLeather = true;
+  INV[sel] = null;
+  toast('Кожаная одежда: ночью не мёрзнешь, скорость −10%');
+  renderInv();
+}
 function canCraft(r) {
+  if (r.skins) return freeCraft || skinCount() >= r.skins;
   if (freeCraft) return true;
   return Object.entries(r.cost).every(([k, v]) => countItem(k) >= v);
 }
@@ -1504,7 +1592,7 @@ function doCraft(r) {
   if (!canCraft(r)) { toast('Не хватает ресурсов'); return; }
   sfxCraft();
   if (INV.every(s => s)) { toast('Нет места в инвентаре'); return; }
-  if (!freeCraft && !Object.entries(r.cost).every(([k, v]) => consume(k, v))) {
+  if (!freeCraft && !(r.skins ? consumeSkins(r.skins) : Object.entries(r.cost).every(([k, v]) => consume(k, v)))) {
     toast('Ошибка списания'); return;
   }
   const item = r.make();
@@ -1577,6 +1665,7 @@ function toast(msg) {
   toast.t = setTimeout(() => toastEl.style.opacity = 0, 1200);
 }
 function addItem(id, n = 1) {
+  if (elderLesson && elderLesson.kind === id) learnWord(elderLesson);
   if (id !== 'stone' && id !== 'flint') {
     let left = n;
     for (let i = 0; i < 15 && left > 0; i++) {
@@ -1596,6 +1685,9 @@ function addItem(id, n = 1) {
   INV[idx] = id === 'flint' ? { id: 'flint', dur: 10 } : { id: 'stone', dur: 20 };
   return true;
 }
+// старт: 3 бутылки воды
+addItem('water_bottle', 3);
+if (typeof renderInv === 'function') renderInv();
 function pickStone(lo) {
   if (!addItem(lo.item || 'stone')) { toast('Нет места'); return; }
   scene.remove(lo.mesh);
@@ -1875,6 +1967,7 @@ function placeBeasts() {
 }
 function beastHit(n, msg) {
   if (flyOn) return; // в полёте звери не достают
+  if (wearChain) n = n / 2; // кольчуга смягчает удары
   sfxGrowl();
   if (!godMode) ST.hp = Math.max(0, ST.hp - n);
   toast(msg);
@@ -1977,7 +2070,7 @@ function updateAnimals(dt) {
       if (d < 4) a.mesh.rotation.y = Math.atan2(dx, dz);
       if (d < 2.2) {
         a.biteT -= dt;
-        if (a.biteT <= 0) { a.biteT = 1.4; if (!flyOn) { if (!godMode) ST.hp = Math.max(0, ST.hp - 12); toast('Крокодил укусил!'); } }
+        if (a.biteT <= 0) { a.biteT = 1.4; if (!flyOn) { if (!godMode) ST.hp = Math.max(0, ST.hp - (wearChain ? 6 : 12)); toast('Крокодил укусил!'); } }
       } else a.biteT = 0;
     }
   }
@@ -2000,6 +2093,7 @@ function hitAnimal(a) {
   else toast(`${ANIMAL_NAME[a.kind]}: ${a.hits}/${need}`);
 }
 function killAnimal(a) {
+  if (elderLesson && elderLesson.animal === a.kind) learnWord(elderLesson);
   a.dead = true;
   sfxDeath();
   scene.remove(a.mesh);
@@ -2120,6 +2214,7 @@ function eatFood() {
   else if (it.id === 'batat') { gain = 18; name = 'батат'; }
   else if (it.id === 'batat_cooked') { gain = 45; name = 'печёный батат'; }
   else if (it.id === 'water_glass') { water = 40; name = 'воду'; }
+  else if (it.id === 'water_bottle') { water = 20; name = 'бутылку воды'; }
   else if (it.id === 'kelp_dry') { gain = 5; name = 'сушёную ламинарию'; }
   else if (it.id === 'kelp') { gain = 2; name = 'сырую ламинарию'; }
   else if (it.id === 'crab_meat') { gain = 5; name = 'сырое крабовое мясо'; }
@@ -2130,6 +2225,9 @@ function eatFood() {
   else if (it.id === 'bear_meat_cooked') { gain = 40; name = 'медвежатину'; }
   else if (['wolf_meat', 'boar_meat', 'bear_meat'].includes(it.id)) { toast('Сырое мясо нельзя — приготови в печи'); return; }
   else if (it.id === 'croc_meat_cooked') { gain = 35; name = 'крокодилье мясо'; }
+  else if (it.id === 'cup_tea') { water = 60; name = 'ягодный чай'; }
+  else if (it.id === 'cup_soup') { water = 20; gain = 40; name = 'простой суп'; }
+  else if (it.id === 'cup_rich') { water = 35; gain = 65; name = 'сытный суп'; }
   else if (it.id === 'mushroom') { gain = 2; name = 'сырые грибы'; }
   else if (it.id === 'mushroom_cooked') { gain = 15; name = 'жареные грибы'; }
   else if (it.id === 'berry') {
@@ -2176,7 +2274,12 @@ function plantBatat() {
 }
 function useFurniture(b) {
   const it = INV[sel];
-  if (b.kind === 'bed' || b.kind === 'hut') {
+  // спать в шалаше — только изнутри (через меню), снаружи нельзя
+  if (b.kind === 'hut') {
+    toast('Зайди внутрь, закрой вход — тогда можно спать');
+    return;
+  }
+  if (b.kind === 'bed') {
     const since = gameHours - lastSleepAt;
     if (since < 12) { toast(`Пока не хочется спать (ещё ${(12 - since).toFixed(1)} ч)`); return; }
     const h = 6 + Math.random() * 3;
@@ -2212,6 +2315,14 @@ function useFurniture(b) {
     return;
   }
   if (b.kind === 'brazier') {
+    if (countItem('charcoal') >= 20 && flintCount() >= 2) {
+      strikeFlints();
+      consume('charcoal', 20);
+      b.fuel = 20;
+      toast('Мангал зажжён углём (20 ч)');
+      renderInv();
+      return;
+    }
     if (countItem('log') >= 40 && flintCount() >= 2) {
       strikeFlints();
       consume('log', 40);
@@ -2221,6 +2332,8 @@ function useFurniture(b) {
     } else toast(b.fuel > 0 ? `Горит ещё ~${b.fuel.toFixed(1)} ч` : 'Нужно 40 брёвен');
     return;
   }
+  if (b.kind === 'cabinet') { cabinetUse(b); return; }
+  if (b.kind === 'chest') { openChest(b); return; }
   if (b.kind === 'dryer') {
     if ((b.dried | 0) > 0) {
       const n = b.dried; b.dried = 0;
@@ -2239,6 +2352,33 @@ function useFurniture(b) {
     }
     toast('Положи сырую ламинарию');
     return;
+  }
+  // плавка железа: 4 руды → 4 железа за 30 игровых минут (10 сек)
+  if (b.kind === 'stove') {
+    if ((b.smeltDone | 0) > 0) {
+      const n = b.smeltDone;
+      if (addItem('iron', n)) { b.smeltDone = 0; toast(`Забрал ${n} железа`); } else toast('Инвентарь полон');
+      renderInv(); return;
+    }
+    if (!(b.smelt > 0) && countItem('raw_iron') >= 4) {
+      if (countItem('charcoal') >= 4) consume('charcoal', 4);
+      else if (countItem('log') >= 12) consume('log', 12);
+      else { toast('Нужно 12 дров или 4 угля'); return; }
+      consume('raw_iron', 4);
+      b.smelt = 10;
+      toast('Плавка железа (30 игровых минут)');
+      renderInv(); return;
+    }
+  }
+  // уголь: готовит в 2 раза быстрее (1 уголёк вместо бревен)
+  if (b.kind === 'stove' && !(b.cooking > 0) && flintCount() >= 2 && countItem('charcoal') >= 1) {
+    for (const [raw, cooked, secs] of [['batat', 'batat_cooked', 7.5], ['croc_meat', 'croc_meat_cooked', 10], ['crab_meat', 'crab_meat_cooked', 4], ['wolf_meat', 'wolf_meat_cooked', 6], ['boar_meat', 'boar_meat_cooked', 9], ['bear_meat', 'bear_meat_cooked', 12], ['mushroom', 'mushroom_cooked', 3]]) {
+      if (countItem(raw) >= 1) {
+        strikeFlints(); consume('charcoal', 1); consume(raw, 1);
+        b.cookWhat = cooked; b.cooking = secs;
+        toast(`Жарится на углях (${secs} сек)`); renderInv(); return;
+      }
+    }
   }
   if (b.kind === 'stove' && !(b.cooking > 0) && flintCount() >= 2) {
     if (countItem('croc_meat') >= 1 && countItem('log') >= 3 && flintCount() >= 2) {
@@ -2282,7 +2422,13 @@ function doAct() {
   else if (ACT.t === 'kelp') harvestKelp(ACT.o);
   else if (ACT.t === 'animal') hitAnimal(ACT.o);
   else if (ACT.t === 'board') boardRaft(ACT.o);
-  else if (ACT.t === 'villager') openVillager(ACT.o);
+  else if (ACT.t === 'elder') openElder();
+  else if (ACT.t === 'market') openMarket();
+  else if (ACT.t === 'smoke') smokePipe();
+  else if (ACT.t === 'wear') wearLeatherNow();
+  else if (ACT.t === 'enterHut') enterHut(ACT.o);
+  else if (ACT.t === 'wearChain') wearChainNow();
+  else if (ACT.t === 'villager') { if (INV[sel] && INV[sel].id === 'spear') hitVillager(ACT.o); else openVillager(ACT.o); }
   else if (ACT.t === 'furn') useFurniture(ACT.o);
   else if (ACT.t === 'harvest_plant') {
     const p = ACT.o;
@@ -2342,7 +2488,7 @@ function updateMech() {
   if (!cand) {
     let bd = 2.5;
     for (const b of BUILDINGS) {
-      if (!['bed', 'hut', 'desal', 'brazier', 'stove', 'dryer'].includes(b.kind)) continue;
+      if (!['bed', 'hut', 'desal', 'brazier', 'stove', 'dryer', 'chest', 'cabinet'].includes(b.kind)) continue;
       const d = Math.hypot(P.x - b.x, P.z - b.z);
       if (d < bd) { bd = d; cand = { t: 'furn', o: b }; }
     }
@@ -2361,6 +2507,12 @@ function updateMech() {
       if (Math.hypot(P.x - v.x, P.z - v.z) < 2.5) { cand = { t: 'villager', o: v }; break; }
     }
   }
+  if (!cand && Math.hypot(P.x - MK.x, P.z - MK.z) < 6) cand = { t: 'market' };
+  if (!cand && ELDER.mesh && Math.hypot(P.x - (ELDER.x + 3), P.z - ELDER.z) < 4.5) cand = { t: 'elder' };
+  if (!cand && !insideHut) { const hb = nearestHut(); if (hb) cand = { t: 'enterHut', o: hb }; }
+  if (!cand && INV[sel] && INV[sel].id === 'chainmail' && !wearChain) cand = { t: 'wearChain' };
+  if (!cand && INV[sel] && INV[sel].id === 'leather_clothes' && !wearLeather) cand = { t: 'wear' };
+  if (!cand && INV[sel] && INV[sel].id === 'pipe' && countItem('tobacco_leaf') >= 1) cand = { t: 'smoke' };
   if (!cand && !riding) { const rf = nearestRaft(); if (rf) cand = { t: 'board', o: rf }; }
   if (!cand && H(P.x, P.z) - tide < 0) {
     for (const k of KELP) {
@@ -2387,7 +2539,7 @@ function updateMech() {
   }
   if (!cand) {
     const it = INV[sel];
-    if (it && (it.id === 'banana' || it.id === 'coconut' || it.id === 'batat' || it.id === 'batat_cooked' || it.id === 'water_glass' || it.id === 'kelp' || it.id === 'kelp_dry' || it.id === 'berry' || it.id === 'crab_meat' || it.id === 'crab_meat_cooked' || it.id === 'croc_meat_cooked' || it.id === 'mushroom' || it.id === 'mushroom_cooked' || it.id === 'wolf_meat_cooked' || it.id === 'boar_meat_cooked' || it.id === 'bear_meat_cooked') && it.n > 0)
+    if (it && (it.id === 'banana' || it.id === 'coconut' || it.id === 'batat' || it.id === 'batat_cooked' || it.id === 'water_glass' || it.id === 'water_bottle' || it.id === 'kelp' || it.id === 'kelp_dry' || it.id === 'berry' || it.id === 'crab_meat' || it.id === 'crab_meat_cooked' || it.id === 'croc_meat_cooked' || it.id === 'cup_tea' || it.id === 'cup_soup' || it.id === 'cup_rich' || it.id === 'mushroom' || it.id === 'mushroom_cooked' || it.id === 'wolf_meat_cooked' || it.id === 'boar_meat_cooked' || it.id === 'bear_meat_cooked') && it.n > 0)
       cand = { t: 'eat' };
   }
   ACT = cand;
@@ -2400,13 +2552,19 @@ function updateMech() {
     else if (cand.t === 'fill') txt = 'Набрать воду';
     else if (cand.t === 'plant') txt = 'Посадить батат';
     else if (cand.t === 'harvest_plant') txt = 'Собрать батат';
-    else if (cand.t === 'villager') txt = 'Поговорить';
+    else if (cand.t === 'villager') txt = (INV[sel] && INV[sel].id === 'spear') ? 'Ударить копьём' : 'Поговорить';
+    else if (cand.t === 'enterHut') txt = cand.o.doorOpen === false ? 'Вход закрыт' : 'Зайти в шалаш';
+    else if (cand.t === 'wearChain') txt = 'Надеть кольчугу';
+    else if (cand.t === 'wear') txt = 'Надеть кожаную одежду';
+    else if (cand.t === 'smoke') txt = 'Покурить трубку';
+    else if (cand.t === 'market') txt = 'Рынок';
+    else if (cand.t === 'elder') txt = 'Говорить со старцем';
     else if (cand.t === 'board') txt = 'Залезть на плот';
     else if (cand.t === 'animal') txt = 'Ударить: ' + ANIMAL_NAME[cand.o.kind];
     else if (cand.t === 'kelp') txt = 'Собрать ламинарию';
     else if (cand.t === 'eat') {
       const id = INV[sel].id;
-      const names = { coconut: 'Съесть кокос', banana: 'Съесть банан', batat: 'Съесть батат', batat_cooked: 'Съесть печёный', water_glass: 'Выпить воду', kelp: 'Съесть ламинарию', kelp_dry: 'Съесть сушёную', berry: 'Съесть горсть ягод', crab_meat: 'Съесть сырое крабовое', crab_meat_cooked: 'Съесть жареное крабовое', croc_meat_cooked: 'Съесть крокодилье', wolf_meat_cooked: 'Съесть жареное волчее', boar_meat_cooked: 'Съесть жареное кабанье', bear_meat_cooked: 'Съесть медвежатину', mushroom: 'Съесть сырые грибы', mushroom_cooked: 'Съесть жареные грибы' };
+      const names = { coconut: 'Съесть кокос', banana: 'Съесть банан', batat: 'Съесть батат', batat_cooked: 'Съесть печёный', water_glass: 'Выпить воду', water_bottle: 'Выпить бутылку', kelp: 'Съесть ламинарию', kelp_dry: 'Съесть сушёную', berry: 'Съесть горсть ягод', crab_meat: 'Съесть сырое крабовое', crab_meat_cooked: 'Съесть жареное крабовое', croc_meat_cooked: 'Съесть крокодилье', wolf_meat_cooked: 'Съесть жареное волчее', boar_meat_cooked: 'Съесть жареное кабанье', bear_meat_cooked: 'Съесть медвежатину', mushroom: 'Съесть сырые грибы', mushroom_cooked: 'Съесть жареные грибы' };
       txt = names[id] || 'Съесть';
     } else if (cand.t === 'furn') {
       const k = cand.o.kind;
@@ -2415,6 +2573,8 @@ function updateMech() {
       else if (k === 'brazier') txt = 'Мангал';
       else if (k === 'stove') txt = 'Печь';
       else if (k === 'dryer') txt = 'Сушилка';
+      else if (k === 'chest') txt = 'Открыть сундук';
+      else if (k === 'cabinet') txt = 'Тумба';
     } else {
       const rd = cand.o;
       const tool = getTool();
@@ -2435,7 +2595,47 @@ function updateMech() {
     }
   }
 }
+// ---------- Металлическая тумба: топка, плита, готовка чая и супов ----------
+const DISHES = {
+  tea: { ing: [['berry', 30], ['tea_leaf', 40], ['bucket_water', 1]], id: 'cup_tea', n: 5 },
+  soup: { ing: [['mushroom', 5], ['batat', 2], ['bucket_water', 1]], id: 'cup_soup', n: 7 },
+  rich: { ing: [['mushroom', 5], ['batat', 2], ['bucket_water', 1]], meat: ['croc_meat', 'wolf_meat', 'boar_meat', 'bear_meat', 'crab_meat'], id: 'cup_rich', n: 7 }
+};
+function cabinetUse(b) {
+  if (b.dish) {
+    if (countItem('cup') < 1) { toast('Нужна большая кружка, чтобы забрать готовое'); return; }
+    consume('cup', 1);
+    addItem(b.dish.id, b.dish.n);
+    toast(`Налил в кружку: ${b.dish.label} (${b.dish.n} глоток)`);
+    b.dish = null; renderInv(); return;
+  }
+  if (b.cook > 0) { toast(`Готовится… ${Math.ceil(b.cook)} сек`); return; }
+  if (!(b.heat > 0)) {
+    if (flintCount() >= 2 && countItem('charcoal') >= 3) { strikeFlints(); consume('charcoal', 3); b.heat = 40; toast('Тумба растоплена углём (40 сек)'); }
+    else if (flintCount() >= 2 && countItem('log') >= 6) { strikeFlints(); consume('log', 6); b.heat = 20; toast('Тумба растоплена (20 сек)'); }
+    else toast('Нужны 2 кремня и 6 дров или 3 угля');
+    renderInv(); return;
+  }
+  const pick = ['tea', 'soup', 'rich'].find(k => DISHES[k].ing.every(([id, n]) => countItem(id) >= n) && (!DISHES[k].meat || DISHES[k].meat.some(m => countItem(m) >= 1)));
+  if (!pick) { toast('Нужны: ягоды 30 + листья чая 40 + ведро воды, или грибы 5 + батат 2 + ведро воды'); return; }
+  const d = DISHES[pick];
+  for (const [id, n] of d.ing) consume(id, n);
+  if (d.meat) { const m = d.meat.find(x => countItem(x) >= 1); consume(m, 1); }
+  b.cook = 15;
+  b.dishPending = { id: d.id, n: d.n, label: pick === 'tea' ? 'ягодный чай' : pick === 'soup' ? 'простой суп' : 'сытный суп' };
+  toast('Готовится (15 сек)');
+  renderInv();
+}
+function updateCabinet(b, dt) {
+  if (b.heat > 0) b.heat = Math.max(0, b.heat - dt);
+  if (b.cook > 0) {
+    b.cook -= dt;
+    if (b.cook <= 0) { b.cook = 0; b.dish = b.dishPending; b.dishPending = null; toast('Блюдо готово: подойди и забери в кружку'); }
+  }
+}
+
 function updateFurniture(dt) {
+  for (const b of BUILDINGS) if (b.kind === 'cabinet') updateCabinet(b, dt);
   for (const k of KELP) if (k.cool > 0) k.cool -= dt;
   // время
   const prev = gameHours;
@@ -2454,6 +2654,10 @@ function updateFurniture(dt) {
         b.dried = (b.dried | 0) + (b.raw | 0); b.raw = 0;
         toast('Ламинария высохла!');
       }
+    }
+    if (b.kind === 'stove' && b.smelt > 0) {
+      b.smelt -= dt;
+      if (b.smelt <= 0) { b.smelt = 0; b.smeltDone = 4; toast('Печь выплавила 4 железа'); }
     }
     if (b.kind === 'stove' && b.cooking > 0) {
       b.cooking -= dt;
@@ -2536,8 +2740,8 @@ function placeFlints() {
   }
 }
 function placeStones() {
-  const geo = new THREE.DodecahedronGeometry(.22), m = MT.rock;
-  for (let tries = 0; tries < 4000 && LOOSE.length < 200; tries++) {
+  const geo = jitterGeo(new THREE.IcosahedronGeometry(.34, 1), .3), m = MT.rock;
+  for (let tries = 0; tries < 4000 && LOOSE.length < 320; tries++) {
     const x = (Math.random() * 2 - 1) * RX, z = (Math.random() * 2 - 1) * RZ;
     if (R(x, z) > .9) continue;
     const h = H(x, z);
@@ -2619,6 +2823,8 @@ const BUILD_LIST = [
   { id: 'brazier', name: 'Светильник-мангал', cost: { large_stone: 8, log: 4 }, kind: 'brazier', mat: 'stone', onPlatform: true },
   { id: 'hut', name: 'Шалаш', cost: { kelp: 5, reed: 20 }, kind: 'hut', mat: 'reed', onPlatform: false },
   { id: 'raft', name: 'Плот', cost: { log: 40, kelp: 20, reed: 20 }, kind: 'raft', mat: 'wood', onWater: true },
+  { id: 'chest', name: 'Сундук', cost: { log: 20, kelp: 5 }, kind: 'chest', mat: 'wood', onPlatform: true },
+  { id: 'cabinet', name: 'Металлическая тумба', cost: { iron: 4, cup: 1, bucket: 1 }, kind: 'cabinet', mat: 'stone', onPlatform: true },
   { id: 'dryer', name: 'Сушилка', cost: { log: 6, reed: 8 }, kind: 'dryer', mat: 'wood', onPlatform: true },
   { id: 'stove', name: 'Печь', cost: { large_stone: 20, stone: 10, log: 5 }, kind: 'stove', mat: 'stone', onPlatform: true },
 ];
@@ -2648,6 +2854,44 @@ function buildMat(key) {
 }
 const PREVIEW_MAT = new THREE.MeshStandardMaterial({ color: 0x44ff66, transparent: true, opacity: 0.45, depthWrite: false, roughness: 1, metalness: 0 });
 
+// перекрашивает палатку в цвет (темный зелёный у старца, болотно-коричневый у жителей)
+function tintHut(hut, hex) {
+  hut.traverse(c => {
+    if (!c.isMesh || !c.userData.mat) return;
+    c.material = new THREE.MeshStandardMaterial({ color: hex, roughness: .9, metalness: 0 });
+  });
+}
+var HUT_MATS = null;
+function hutMats() {
+  if (HUT_MATS) return HUT_MATS;
+  const leaf = paintTex(x => {
+    x.fillStyle = '#6f7d34'; x.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 260; i++) {
+      x.fillStyle = ['rgba(120,150,60,.6)', 'rgba(70,90,30,.6)', 'rgba(160,140,70,.5)'][i % 3];
+      x.save(); x.translate(Math.random() * 256, Math.random() * 256); x.rotate(Math.random() * 6.28);
+      x.beginPath(); x.ellipse(0, 0, 8, 3, 0, 0, 6.28); x.fill(); x.restore();
+    }
+    x.strokeStyle = 'rgba(70,45,20,.8)'; x.lineWidth = 2;
+    for (let i = -256; i < 256; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 256, 256); x.stroke(); }
+  });
+  const log = paintTex(x => {
+    x.fillStyle = '#6b4a2b'; x.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 60; i++) {
+      x.strokeStyle = `rgba(40,25,10,${.2 + Math.random() * .3})`; x.lineWidth = 1 + Math.random() * 2;
+      x.beginPath(); x.moveTo(Math.random() * 256, 0); x.lineTo(Math.random() * 256, 256); x.stroke();
+    }
+    x.strokeStyle = '#c9a06a'; x.lineWidth = 6;
+    for (let y = 40; y < 256; y += 72) { x.beginPath(); x.moveTo(0, y); x.lineTo(256, y + 6); x.stroke(); }
+  });
+  HUT_MATS = {
+    leaf: new THREE.MeshStandardMaterial({ map: leaf, side: THREE.DoubleSide, roughness: .9 }),
+    log: new THREE.MeshStandardMaterial({ map: log, roughness: .85 }),
+    rope: new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: .9 }),
+    stone: new THREE.MeshStandardMaterial({ color: 0x7d7b74, roughness: .95 }),
+    door: new THREE.MeshStandardMaterial({ color: 0x4f6a2a, roughness: .9, side: THREE.DoubleSide })
+  };
+  return HUT_MATS;
+}
 function makeBuildGeo(kind) {
   // Все элементы ровно GRID×GRID по горизонтали — стыкуются краями по сетке
   if (kind === 'floor' || kind === 'roof') {
@@ -2722,13 +2966,33 @@ function makeBuildGeo(kind) {
     return g;
   }
   if (kind === 'hut') {
+    // коническая палатка: жерди из бревен, листовой конус и верёвки
     const g = new THREE.Group();
-    const add = (geo, px, py, pz) => { const m = new THREE.Mesh(geo); m.position.set(px, py, pz); g.add(m); };
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.BoxGeometry(.1, 1.6, .1), sx * 1.1, .8, sz * 1.1);
-    add(new THREE.BoxGeometry(2.4, .1, 2.4), 0, .05, 0);
-    const roof = new THREE.ConeGeometry(1.9, 1.2, 4);
-    roof.rotateY(Math.PI / 4);
-    add(roof, 0, 2.2, 0);
+    const M = hutMats();
+    const add = (geo, mat, px, py, pz, rx = 0, rz = 0) => {
+      const m = new THREE.Mesh(geo);
+      m.userData.mat = mat;
+      m.position.set(px, py, pz); m.rotation.set(rx, 0, rz);
+      g.add(m); return m;
+    };
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3;
+      add(new THREE.CylinderGeometry(.05, .06, 2.6, 5), M.log, Math.cos(a) * 1.2, 1.2, Math.sin(a) * 1.2, Math.sin(a) * .12, -Math.cos(a) * .12);
+    }
+    add(new THREE.ConeGeometry(1.9, 2.4, 8, 1, true), M.leaf, 0, 1.9, 0);
+    for (const [y, r] of [[1.0, 1.66], [1.7, 1.11], [2.4, .56]]) add(new THREE.TorusGeometry(r, .03, 4, 16), M.rope, 0, y, 0, Math.PI / 2, 0);
+    // низ из камней и бревен, с проходом спереди: камни неправильной формы, плотным кольцом
+    for (let k = 0; k < 22; k++) {
+      const a = (k + Math.random() * .6) * Math.PI * 2 / 22;
+      let d = Math.abs(a - Math.PI / 2); if (d > Math.PI) d = Math.PI * 2 - d;
+      if (d < .55) continue;
+      const rr = 1.9 + Math.random() * .25;
+      const st = add(new THREE.DodecahedronGeometry(.42 + Math.random() * .25, 0), M.stone, Math.cos(a) * rr, .15 + Math.random() * .1, Math.sin(a) * rr, Math.random() * 3, Math.random() * 3, Math.random() * 3);
+      st.scale.set(1 + Math.random() * .5, .6 + Math.random() * .4, 1 + Math.random() * .5);
+    }
+    // две створки из листьев — закрыты (по умолчанию) или раздвинуты
+    add(new THREE.PlaneGeometry(.9, 1.1), M.door, -.45, .6, 1.92);
+    add(new THREE.PlaneGeometry(.9, 1.1), M.door, .45, .6, 1.92);
     return g;
   }
   if (kind === 'raft') {
@@ -2738,6 +3002,23 @@ function makeBuildGeo(kind) {
     const logG = new THREE.CylinderGeometry(.21, .21, 5.1, 6);
     logG.rotateX(Math.PI / 2);
     for (const x of [-1.35, -.45, .45, 1.35]) add(logG, x, -.05, 0);
+    return g;
+  }
+  if (kind === 'cabinet') {
+    // металлический шкаф с дверцей, дымоходом и плитой на верху
+    const g = new THREE.Group();
+    const add = (geo, m, px, py, pz) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); g.add(o); return o; };
+    const metal = new THREE.MeshLambertMaterial({ color: 0x6a6e74 }), dark = new THREE.MeshLambertMaterial({ color: 0x2a2c30 });
+    add(new THREE.BoxGeometry(1, 1.2, .9), metal, 0, .6, 0);
+    add(new THREE.BoxGeometry(.7, .7, .05), dark, 0, .55, .47);
+    add(new THREE.BoxGeometry(1.1, .08, 1), metal, 0, 1.22, 0);
+    add(new THREE.CylinderGeometry(.09, .11, 1.1, 7), metal, .3, 1.75, -.2);
+    return g;
+  }
+  if (kind === 'chest') {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.2, .7, .8)); body.position.y = .35; g.add(body);
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(1.24, .14, .84)); lid.position.y = .77; g.add(lid);
     return g;
   }
   if (kind === 'dryer') {
@@ -2891,7 +3172,7 @@ function cloneWithMat(src, material) {
   if (src.isGroup) {
     const g = new THREE.Group();
     src.children.forEach(ch => {
-      const m = new THREE.Mesh(ch.geometry, material);
+      const m = new THREE.Mesh(ch.geometry, ch.userData && ch.userData.mat && material !== PREVIEW_MAT ? ch.userData.mat : material);
       m.position.copy(ch.position);
       m.rotation.copy(ch.rotation);
       m.scale.copy(ch.scale);
@@ -3256,7 +3537,7 @@ function updateBuildPreview() {
   previewMesh.position.copy(previewPos);
   previewMesh.rotation.y = rot;
 
-  previewValid = currentBlueprint && currentBlueprint.onWater ? (R(wx, wz) < 1.05 && terrain < -0.3 && terrain > -2.5) : currentBlueprint && currentBlueprint.kind === 'hut' ? (wz < -400 && terrain > .2 && !BUILDINGS.some(b => b.kind === 'hut' && b.z < -400)) : (R(wx, wz) < 1.0 && terrain > 0.2);
+    previewValid = currentBlueprint && currentBlueprint.onWater ? (R(wx, wz) < 1.05 && terrain < -0.3 && terrain > -2.5) : currentBlueprint && currentBlueprint.kind === 'hut' ? (!!foreignRegion(wx, wz) && terrain > .2 && !BUILDINGS.some(b => b.kind === 'hut' && foreignRegion(b.x, b.z) === foreignRegion(wx, wz))) : (R(wx, wz) < 1.0 && terrain > 0.2);
   if (needPlat && platTop == null) previewValid = false;
   if (kind === 'swing_door') previewValid = doorOk;
   previewWhy = previewValid ? '' : (needPlat && platTop == null ? 'Сначала поставьте платформу' : kind === 'swing_door' ? 'Дверь ставится только в проём' : R(wx, wz) >= 1 ? 'Слишком близко к воде' : 'Здесь нельзя');
@@ -3505,7 +3786,7 @@ let fear = 0, fearOn = true, heartT = 0;
 const fearFxEl = document.getElementById('fearFx');
 function updateFear(dt, warm) {
   if (!fearOn || godMode || nvOn) fear = Math.max(0, fear - 20 * dt);
-  else if (nightLevel > .4 && !warm) fear = Math.min(100, fear + 6 * dt);
+  else if (nightLevel > .4 && !warm) fear = Math.min(100, fear + (performance.now() < calmUntil ? 3 : 6) * dt);
   else fear = Math.max(0, fear - (warm ? 10 : 3) * dt);
   fearFxEl.style.opacity = (fear / 100 * .85).toFixed(2);
   document.getElementById('bFe').style.width = fear + '%';
@@ -3810,6 +4091,26 @@ const VILLAGERS = [];
 let villageHostile = false;
 let talkTarget = null;
 const ROLES = ['trader', 'talker', 'silent'];
+// модель жителя: ноги, торс, пояс, руки, шея, голова с волосами и глазами
+function buildVillager(g, cloth, skin) {
+  const hair = new THREE.MeshLambertMaterial({ color: [0x2a1d14, 0x5a3a20, 0x111111][Math.random() * 3 | 0] });
+  const pants = new THREE.MeshLambertMaterial({ color: 0x4a4032 });
+  const eye = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  const add = (geo, m, x, y, z, rx = 0, rz = 0) => {
+    const o = new THREE.Mesh(geo, m);
+    o.position.set(x, y, z); o.rotation.set(rx, 0, rz);
+    g.add(o); return o;
+  };
+  const legs = [-1, 1].map(s => add(new THREE.CylinderGeometry(.08, .07, .7, 6), pants, s * .13, .35, 0));
+  add(new THREE.CylinderGeometry(.22, .17, .75, 8), cloth, 0, 1.0, 0);
+  add(new THREE.CylinderGeometry(.19, .19, .08, 8), pants, 0, .7, 0);
+  const arms = [-1, 1].map(s => add(new THREE.CylinderGeometry(.065, .06, .65, 6), cloth, s * .3, .98, 0, 0, -s * .12));
+  add(new THREE.CylinderGeometry(.06, .06, .1, 6), skin, 0, 1.45, 0);
+  const head = add(new THREE.SphereGeometry(.16, 9, 7), skin, 0, 1.6, 0);
+  add(new THREE.SphereGeometry(.165, 9, 6, 0, Math.PI * 2, 0, Math.PI * .55), hair, 0, 1.63, 0);
+  [-1, 1].forEach(s => add(new THREE.SphereGeometry(.022, 5, 4), eye, s * .06, 1.62, .14));
+  return { legs, arms, head };
+}
 (function spawnVillagers() {
   const n = Math.max(40, HUT_POS.length * 2);
   for (let i = 0; i < n; i++) {
@@ -3818,7 +4119,7 @@ const ROLES = ['trader', 'talker', 'silent'];
     let x = hut.x + Math.cos(a) * d, z = hut.z + Math.sin(a) * d;
     if (swH(x, z) < .5) { x = hut.x; z = hut.z; }
     const g = new THREE.Group();
-    const baseCol = [0xc8553d, 0x3d7fc8, 0xe0b040, 0x5a9e4a, 0xf2efe0][Math.random() * 5 | 0];
+    const baseCol = [0x6b5139, 0x7a7770, 0x5e5b3a, 0x4f5a62, 0x9b8b70, 0x3a3530, 0x8a7458][Math.random() * 7 | 0];
     const clothMap = paintTex(ctx => {
       const r = (baseCol >> 16) & 255, g0 = (baseCol >> 8) & 255, b = baseCol & 255;
       ctx.fillStyle = `rgb(${r},${g0},${b})`; ctx.fillRect(0, 0, 256, 256);
@@ -3830,9 +4131,15 @@ const ROLES = ['trader', 'talker', 'silent'];
         ctx.fillStyle = `rgba(255,255,255,${0.04 + Math.random() * 0.08})`;
         ctx.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
       }
+      for (let i = 0; i < 3; i++) { ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(Math.random() * 200, Math.random() * 200, 20 + Math.random() * 30, 16 + Math.random() * 20); }
+      for (let i = 0; i < 4; i++) {
+        const hx = Math.random() * 256, hy = Math.random() * 256;
+        ctx.fillStyle = 'rgba(190,140,100,.85)'; ctx.beginPath(); ctx.ellipse(hx, hy, 8, 6, 0, 0, 6.28); ctx.fill();
+        ctx.fillStyle = 'rgba(30,22,15,.9)'; ctx.beginPath(); ctx.ellipse(hx, hy, 5, 4, 0, 0, 6.28); ctx.fill();
+      }
     });
     const skinMap = paintTex(ctx => {
-      ctx.fillStyle = '#b07850'; ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = '#7a4a2c'; ctx.fillRect(0, 0, 256, 256);
       for (let i = 0; i < 500; i++) {
         ctx.fillStyle = Math.random() < 0.5 ? 'rgba(160,100,60,0.2)' : 'rgba(200,150,110,0.15)';
         ctx.beginPath(); ctx.arc(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2, 0, 6.28); ctx.fill();
@@ -3840,14 +4147,13 @@ const ROLES = ['trader', 'talker', 'silent'];
     });
     const cloth = new THREE.MeshStandardMaterial({ map: clothMap, color: 0xffffff, roughness: 0.85, metalness: 0 });
     const skin = new THREE.MeshStandardMaterial({ map: skinMap, color: 0xffffff, roughness: 0.75, metalness: 0 });
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(.18, .22, .9, 6), cloth); body.position.y = .55; g.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(.15, 7, 5), skin); head.position.y = 1.1; g.add(head);
+    const parts = buildVillager(g, cloth, skin);
     g.position.set(x, swH(x, z), z);
     scene.add(g);
     const role = ROLES[i % 3]; // ~равные доли
     VILLAGERS.push({
       x, z, hx: hut.x, hz: hut.z, homeX: hut.x, homeZ: hut.z,
-      mesh: g, bite: 0, role,
+      mesh: g, parts, bite: 0, role,
       wT: rnd(1, 3), vx: 0, vz: 0, leash: rnd(14, 28), sleeping: false,
       bathe: 0, bathed: false
     });
@@ -3858,6 +4164,8 @@ function villagersSleepingHour() {
   return h >= 21 || h < 6;
 }
 function updateVillage(dt) {
+  if (chestRef && Math.hypot(P.x - chestRef.x, P.z - chestRef.z) > 3.5) closeChest();
+  animateVillagers(dt);
   const sleepTime = villagersSleepingHour() && !villageHostile;
   for (const v of VILLAGERS) {
     let mx = 0, mz = 0, sp = 0;
@@ -3945,13 +4253,142 @@ function updateVillage(dt) {
 const tradeBox = document.getElementById('tradeBox'), trTalk = document.getElementById('trTalk');
 const trTitle = document.getElementById('trTitle');
 const trCI = document.getElementById('trCI'), trCG = document.getElementById('trCG');
-const trTopicW = document.getElementById('trTopicW'), trTopicS = document.getElementById('trTopicS'), trTopicH = document.getElementById('trTopicH'), trTopicB = document.getElementById('trTopicB');
-// Слоги в духе креольского (гаитянский / карибский колорит), не полноценный язык
-const SYL = ['mwen', 'pa', 'kou', 'bon', 'sa', 'ti', 'lakay', 'dlo', 'fè', 'bel', 'men', 'nou', 'vini', 'ale', 'sèvi', 'kay', 'lanmè', 'van', 'solèy', 'lapli', 'zwazo', 'bwa', 'benyen', 'frèt', 'cho', 'naje'];
-function talkGibberish(n = 5) {
-  const s = [];
-  for (let i = 0; i < n; i++) s.push(SYL[Math.random() * SYL.length | 0]);
-  return '«' + s.join(' ') + '…»';
+const trTopicW = document.getElementById('trTopicW'), trTopicS = document.getElementById('trTopicS'), trTopicH = document.getElementById('trTopicH'), trTopicB = document.getElementById('trTopicB'), trTopicT = document.getElementById('trTopicT');
+// речь жителей вслух (французский голос ≈ креоль)
+function speakGibberish(text) {
+  if (!('speechSynthesis' in window) || !soundOn) return;
+  const clean = String(text).replace(/[«»…“”]/g, '');
+  const u = new SpeechSynthesisUtterance(clean);
+  u.lang = 'fr-FR';
+  u.rate = .85 + Math.random() * .25;
+  u.pitch = .85 + Math.random() * .4;
+  const pick = () => { const vs = speechSynthesis.getVoices(); const v = vs.find(x => x.lang && x.lang.startsWith('fr')) || vs[0]; if (v) u.voice = v; };
+  pick();
+  speechSynthesis.cancel();
+  speechSynthesis.resume();
+  speechSynthesis.speak(u);
+}
+
+// ========== Словарь + генератор нормальных фраз ==========
+// слова только в своих ролях → нельзя получить «тростник я пёрнул»
+const LEX = {
+  pron: [
+    { w: 'mwen', ru: 'я' }, { w: 'ou', ru: 'ты' }, { w: 'nou', ru: 'мы' }, { w: 'yo', ru: 'они' }
+  ],
+  verb: [
+    { w: 'wè', ru: 'вижу' }, { w: 'ale', ru: 'иду' }, { w: 'vini', ru: 'прихожу' },
+    { w: 'manje', ru: 'ем' }, { w: 'bwè', ru: 'пью' }, { w: 'pale', ru: 'говорю' },
+    { w: 'dòmi', ru: 'сплю' }, { w: 'travay', ru: 'работаю' }, { w: 'bezwen', ru: 'нуждаюсь' },
+    { w: 'renmen', ru: 'люблю' }, { w: 'pè', ru: 'боюсь' }, { w: 'naje', ru: 'плаваю' },
+    { w: 'benyen', ru: 'купаюсь' }, { w: 'achte', ru: 'покупаю' },     { w: 'vann', ru: 'продаю' }, { w: 'pote', ru: 'принеси' }, { w: 'echanj', ru: 'обмениваю' }
+  ],
+  noun: [
+    { w: 'lanmè', ru: 'море' }, { w: 'lakay', ru: 'дом' }, { w: 'kay', ru: 'хижина' },
+    { w: 'dlo', ru: 'вода' }, { w: 'solèy', ru: 'солнце' }, { w: 'lapli', ru: 'дождь' },
+    { w: 'van', ru: 'ветер' }, { w: 'bwa', ru: 'лес' }, { w: 'wòch', ru: 'камень' },
+    { w: 'bannann', ru: 'банан' }, { w: 'kokoye', ru: 'кокос' }, { w: 'woseau', ru: 'тростник' },
+    { w: 'krab', ru: 'краб' }, { w: 'pwason', ru: 'рыба' }, { w: 'bèy', ru: 'ягода' },
+    { w: 'te', ru: 'чай' }, { w: 'tabak', ru: 'табак' }, { w: 'manje', ru: 'еда' },
+    { w: 'dife', ru: 'огонь' }, { w: 'plaj', ru: 'пляж' }, { w: 'vilaj', ru: 'деревня' },
+    { w: 'kwiv', ru: 'медь' }, { w: 'fè', ru: 'железо' }, { w: 'lò', ru: 'золото' },
+    { w: 'champiyon', ru: 'гриб' }, { w: 'zèb', ru: 'трава' }, { w: 'kremni', ru: 'кремень' },
+    { w: 'kwokodil', ru: 'крокодил' }, { w: 'sanglye', ru: 'кабан' }, { w: 'gwo wòch', ru: 'большой камень' },
+    { w: 'chabon', ru: 'уголь' }, { w: 'fèy te', ru: 'листья чая' }, { w: 'fèy tabak', ru: 'листья табака' }
+  ],
+  adj: [
+    { w: 'bon', ru: 'хороший' }, { w: 'bèl', ru: 'красивый' }, { w: 'cho', ru: 'жаркий' },
+    { w: 'frèt', ru: 'холодный' }, { w: 'gwo', ru: 'большой' }, { w: 'ti', ru: 'малый' },
+    { w: 'move', ru: 'плохой' }, { w: 'fatige', ru: 'усталый' }, { w: 'kontan', ru: 'радостный' }
+  ],
+  feel: [
+    { w: 'grangou', ru: 'голоден' }, { w: 'swaf', ru: 'хочу пить' }, { w: 'fatige', ru: 'устал' },
+    { w: 'kontan', ru: 'рад' }, { w: 'tris', ru: 'грустен' }, { w: 'pè', ru: 'боюсь' }
+  ],
+  greet: [
+    { w: 'bonjou', ru: 'здравствуй' }, { w: 'orevwa', ru: 'до свидания' },
+    { w: 'mèsi', ru: 'спасибо' }, { w: 'tanpri', ru: 'пожалуйста' },
+    { w: 'wi', ru: 'да' }, { w: 'non', ru: 'нет' },     { w: 'kijan ou ye?', ru: 'как дела?' }, { w: 'mwen pa vle', ru: 'не хочу' }
+  ]
+};
+// плоский VOCAB для совместимости со старцем / уроками
+const VOCAB = [];
+for (const cat of Object.values(LEX)) for (const e of cat) {
+  if (!VOCAB.some(v => v.w === e.w)) VOCAB.push(e);
+}
+// темы → какие существительные/шаблоны предпочитать
+const TOPIC_NOUNS = {
+  w: ['solèy', 'lapli', 'van', 'dlo'],           // погода
+  s: ['lanmè', 'pwason', 'krab', 'plaj', 'dlo'], // море
+  h: ['lakay', 'kay', 'vilaj', 'dife', 'manje'], // дом
+  b: ['dlo', 'lanmè', 'plaj'],                   // купание
+  t: ['te', 'tabak', 'dife', 'manje'],           // чай/табак
+  trade: ['kwiv', 'fè', 'lò', 'wòch'],
+  any: null
+};
+function pickLex(list, preferW) {
+  if (preferW && preferW.length) {
+    const filtered = list.filter(e => preferW.includes(e.w));
+    if (filtered.length) return filtered[Math.random() * filtered.length | 0];
+  }
+  return list[Math.random() * list.length | 0];
+}
+// шаблоны: массив ролей → собирается только грамматичная фраза
+const PHRASE_TPL = [
+  ['pron', 'verb', 'noun'],           // mwen wè lanmè
+  ['pron', 'verb', 'noun'],
+  ['noun', 'adj'],                    // solèy cho
+  ['pron', 'feel'],                   // mwen grangou
+  ['pron', 'pa', 'feel'],             // mwen pa swaf
+  ['pron', 'renmen', 'noun'],         // mwen renmen te
+  ['pron', 'bezwen', 'noun'],         // mwen bezwen dlo
+  ['greet'],
+  ['pron', 'verb', 'noun', 'adj']     // mwen wè kay bèl
+];
+function buildPhrase(topic) {
+  const prefer = TOPIC_NOUNS[topic] || TOPIC_NOUNS.any;
+  const tpl = PHRASE_TPL[Math.random() * PHRASE_TPL.length | 0];
+  const tokens = [];
+  for (const role of tpl) {
+    if (role === 'pa') { tokens.push({ w: 'pa', ru: 'не' }); continue; }
+    if (role === 'renmen') { tokens.push(LEX.verb.find(v => v.w === 'renmen') || pickLex(LEX.verb)); continue; }
+    if (role === 'bezwen') { tokens.push(LEX.verb.find(v => v.w === 'bezwen') || pickLex(LEX.verb)); continue; }
+    if (role === 'noun') { tokens.push(pickLex(LEX.noun, prefer)); continue; }
+    if (role === 'verb') {
+      // для купания чаще naje/benyen
+      if (topic === 'b') tokens.push(pickLex(LEX.verb.filter(v => v.w === 'naje' || v.w === 'benyen').concat(LEX.verb.slice(0, 3))));
+      else tokens.push(pickLex(LEX.verb));
+      continue;
+    }
+    if (LEX[role]) tokens.push(pickLex(LEX[role]));
+  }
+  return tokens;
+}
+function formatTokens(tokens) {
+  return tokens.map(t => learned.has(t.w) ? `${t.w} (${t.ru})` : '???').join(' ');
+}
+function phraseText(tokens) {
+  return tokens.map(t => t.w).join(' ');
+}
+const learned = new Set(); // выученные слова (открывает только Старец)
+function unlockOnTalk() {}
+// показываем грамматичную фразу, слово за словом
+function showLine(el, prefix, n, topic = 'any') {
+  const tokens = buildPhrase(topic);
+  // если просили «n слов» — можно склеить 1–2 фразы
+  if (n > 4) tokens.push(...buildPhrase(topic));
+  speakGibberish(phraseText(tokens));
+  el.textContent = prefix;
+  let k = 0;
+  const tick = setInterval(() => {
+    if (k >= tokens.length) { clearInterval(tick); return; }
+    const t = tokens[k++];
+    const known = learned.has(t.w);
+    el.textContent += (k > 1 ? ' ' : '') + (known ? `${t.w} (${t.ru})` : '???');
+  }, 380);
+}
+function talkGibberish(n = 5, topic = 'any') {
+  const tokens = buildPhrase(topic);
+  return '«' + phraseText(tokens) + '…»';
 }
 // SFX «речи» — короткие тоны с ритмом слогов
 function sfxCreoleBurst() {
@@ -3971,8 +4408,6 @@ function updateVillageChatter(dt) {
   if (chatterT > 0) return;
   chatterT = 2.5 + Math.random() * 4.5;
   // 1–2 «голоса»
-  sfxCreoleBurst();
-  if (Math.random() < 0.45) setTimeout(sfxCreoleBurst, 400 + Math.random() * 500);
 }
 function setTradeButtons(role) {
   trCI.style.display = role === 'trader' ? '' : 'none';
@@ -3981,21 +4416,52 @@ function setTradeButtons(role) {
   trTopicS.style.display = role === 'talker' ? '' : 'none';
   trTopicH.style.display = role === 'talker' ? '' : 'none';
   trTopicB.style.display = role === 'talker' ? '' : 'none';
+  if (trTopicT) trTopicT.style.display = role === 'talker' ? '' : 'none';
 }
 function openVillager(v) {
   if (!v || v.sleeping || !v.mesh.visible) { toast('Никого нет — спят до утра'); return; }
   talkTarget = v;
   tradeBox.style.display = 'flex';
   setTradeButtons(v.role);
+  unlockOnTalk();
   if (v.role === 'trader') {
     trTitle.textContent = 'Торговец';
-    trTalk.textContent = 'Он показывает руду и кивает.\n' + talkGibberish(4);
+    showLine(trTalk, 'Он показывает руду и кивает.\n', 4, 'trade');
   } else if (v.role === 'talker') {
     trTitle.textContent = 'Житель';
-    trTalk.textContent = 'Он улыбается и ждёт, что ты скажешь.\n' + talkGibberish(3);
+    showLine(trTalk, 'Он улыбается и ждёт, что ты скажешь.\n', 3, 'any');
   } else {
     trTitle.textContent = 'Житель';
     trTalk.textContent = '…\nОн смотрит сквозь тебя и отворачивается.';
+  }
+}
+function hitVillager(v) {
+  const s = INV[sel];
+  if (!s || s.id !== 'spear') return;
+  s.dur -= 1;
+  if (s.dur < 1) { INV[sel] = null; toast('Копьё сломалось'); }
+  villageHostile = true;
+  v.hp = (v.hp ?? 3) - 1;
+  if (v.hp <= 0) {
+    scene.remove(v.mesh);
+    VILLAGERS.splice(VILLAGERS.indexOf(v), 1);
+    toast('Житель убит. Деревня озлобилась');
+  } else toast('Деревня озлобилась');
+  renderInv();
+}
+// аниматор: ноги и руки качаются при ходьбе, голова поворачивается
+function animateVillagers(dt) {
+  const now = performance.now() * .001;
+  for (const v of VILLAGERS) {
+    if (!v.parts || !v.mesh.visible) continue;
+    if (v.ph === undefined) { v.ph = rnd(0, 6.28); v.lx = v.x; v.lz = v.z; }
+    const sp = dt > 0 ? Math.hypot(v.x - v.lx, v.z - v.lz) / dt : 0;
+    v.lx = v.x; v.lz = v.z;
+    const amp = Math.min(1, sp * 1.5) * .5;
+    const sw = Math.sin(now * 6 + v.ph) * amp;
+    v.parts.legs[0].rotation.x = sw; v.parts.legs[1].rotation.x = -sw;
+    v.parts.arms[0].rotation.x = -sw * .7; v.parts.arms[1].rotation.x = sw * .7;
+    v.parts.head.rotation.y = Math.sin(now * .6 + v.ph) * .25;
   }
 }
 function openTrade() { openVillager(ACT && ACT.o); }
@@ -4007,21 +4473,24 @@ function doTrade(fromN, to, toN) {
   addItem(to, toN);
   toast(`Обмен: ${fromN} меди → ${toN} ${ITEM_NAMES[to]}`);
   renderInv();
-  trTalk.textContent = talkGibberish(4) + '\n(кажется, сделка принята)';
+  showLine(trTalk, '', 4, 'trade');
 }
 function chatTopic(kind) {
   const you = kind === 'w' ? 'Погода сегодня странная…'
     : kind === 's' ? 'Море здесь глубокое?'
     : kind === 'b' ? 'Вы купались в озере?'
+    : kind === 't' ? 'У вас есть чай или табак?'
     : 'Красивые у вас шалаши.';
-  const them = talkGibberish(6);
+  const topic = kind === 'w' ? 'w' : kind === 's' ? 's' : kind === 'b' ? 'b' : kind === 't' ? 't' : 'h';
   let extra = '…Вы оба киваете, но так и не понимаете друг друга.';
   if (kind === 'b' && talkTarget && talkTarget.bathed)
     extra = 'Он показывает на озеро и на себя мокрого — вроде доволен.\n' + extra;
   else if (kind === 'b')
     extra = 'Он пожимает плечами.\n' + extra;
-  trTalk.textContent = 'Ты: «' + you + '»\nОн: ' + them + '\n' + extra;
-  sfxCreoleBurst();
+  else if (kind === 't')
+    extra = 'Он трёт пальцы, будто крутит самокрутку, и кивает на костёр.\n' + extra;
+  showLine(trTalk, 'Ты: «' + you + '»\nОн: ', 5, topic);
+  setTimeout(() => { trTalk.textContent += '\n' + extra; }, 380 * 8);
   setTimeout(() => toast('Вы ничего не поняли друг друга'), 600);
 }
 document.getElementById('trCI').addEventListener('pointerdown', e => { e.stopPropagation(); doTrade(3, 'raw_iron', 1); });
@@ -4030,13 +4499,465 @@ document.getElementById('trTopicW').addEventListener('pointerdown', e => { e.sto
 document.getElementById('trTopicS').addEventListener('pointerdown', e => { e.stopPropagation(); chatTopic('s'); });
 document.getElementById('trTopicH').addEventListener('pointerdown', e => { e.stopPropagation(); chatTopic('h'); });
 document.getElementById('trTopicB').addEventListener('pointerdown', e => { e.stopPropagation(); chatTopic('b'); });
-document.getElementById('trAtk').addEventListener('pointerdown', e => {
-  e.stopPropagation();
-  villageHostile = true;
-  toast('Деревня озлобилась');
-  closeTrade();
-});
+if (trTopicT) trTopicT.addEventListener('pointerdown', e => { e.stopPropagation(); chatTopic('t'); });
 document.getElementById('trClose').addEventListener('pointerdown', e => { e.stopPropagation(); closeTrade(); });
+
+// ---------- Сундук: 30 слотов ----------
+let chestRef = null;
+const chestBox = document.getElementById('chestBox'), chestGrid = document.getElementById('chestGrid'), chestInvRow = document.getElementById('chestInv');
+for (let i = 0; i < 30; i++) {
+  const d = document.createElement('div');
+  d.className = 'slot';
+  d.addEventListener('pointerdown', e => { e.stopPropagation(); takeFromChest(i); });
+  chestGrid.appendChild(d);
+}
+for (let i = 0; i < 15; i++) {
+  const d = document.createElement('div');
+  d.className = 'slot';
+  d.addEventListener('pointerdown', e => { e.stopPropagation(); putToChest(i); });
+  chestInvRow.appendChild(d);
+}
+function putArr(arr, it) {
+  if (it.n !== undefined) {
+    for (let i = 0; i < arr.length && it.n > 0; i++) {
+      const s = arr[i];
+      if (s && s.id === it.id && s.n < 64) { const t = Math.min(it.n, 64 - s.n); s.n += t; it.n -= t; }
+    }
+    if (it.n <= 0) return true;
+  }
+  const idx = arr.findIndex(s => !s);
+  if (idx < 0) return false;
+  arr[idx] = it;
+  return true;
+}
+function renderChest() {
+  if (!chestRef) return;
+  chestGrid.childNodes.forEach((d, i) => { d.innerHTML = slotHTML(chestRef.inv[i]); });
+  chestInvRow.childNodes.forEach((d, i) => { d.innerHTML = slotHTML(INV[i]); });
+}
+function openChest(b) {
+  if (!b.inv) b.inv = Array(30).fill(null);
+  chestRef = b;
+  chestBox.style.display = 'flex';
+  renderChest();
+}
+function closeChest() {
+  chestRef = null;
+  chestBox.style.display = 'none';
+  renderInv();
+}
+function putToChest(i) {
+  const it = INV[i];
+  if (!it || !chestRef) return;
+  const obj = { ...it };
+  if (putArr(chestRef.inv, obj)) INV[i] = null;
+  else toast('Сундук полон');
+  renderChest(); renderInv();
+}
+function takeFromChest(i) {
+  const it = chestRef && chestRef.inv[i];
+  if (!it) return;
+  const obj = { ...it };
+  if (putArr(INV, obj)) chestRef.inv[i] = null;
+  else toast('Инвентарь полон');
+  renderChest(); renderInv();
+}
+document.getElementById('chestClose').addEventListener('pointerdown', e => { e.stopPropagation(); closeChest(); });
+
+// ---------- Старец: большой дом в деревне, учит слова, показывая на предметы ----------
+const ELDER_LESSONS = [
+  { kind: 'stone', w: 'wòch', ru: 'камень' },
+  { kind: 'mushroom', w: 'champiyon', ru: 'гриб' },
+  { kind: 'banana', w: 'bannann', ru: 'банан' },
+  { kind: 'kelp', w: 'zèb', ru: 'трава' },
+  { kind: 'flint', tgt: 'flint', w: 'kremni', ru: 'кремень' },
+  { kind: 'reed', tgt: 'reed', w: 'woseau', ru: 'тростник' },
+  { kind: 'berry', tgt: 'bush', w: 'bèy', ru: 'ягода' },
+  { kind: 'coconut', tgt: 'palm', w: 'kokoye', ru: 'кокос' },
+  { kind: 'crab', animal: 'crab', w: 'krab', ru: 'краб' },
+  { kind: 'croc', animal: 'croc', w: 'kwokodil', ru: 'крокодил' },
+  { kind: 'boar', animal: 'boar', w: 'sanglye', ru: 'кабан' }
+];
+var elderLesson = null;
+const ELDER = { x: LAKE.x - 70, z: LAKE.z, mesh: null, parts: null };
+(function buildElder() {
+  const hut = makeBuildGeo('hut');
+  tintHut(hut, 0x2f5a2a);
+  hut.scale.set(1.8, 1.8, 1.8);
+  hut.position.set(ELDER.x, swH(ELDER.x, ELDER.z), ELDER.z);
+  scene.add(hut);
+  const g = new THREE.Group();
+  const parts = buildVillager(g, new THREE.MeshLambertMaterial({ color: 0xd8d4c8 }), new THREE.MeshLambertMaterial({ color: 0x9a6a44 }));
+  g.position.set(ELDER.x + 7, swH(ELDER.x + 7, ELDER.z), ELDER.z);
+  scene.add(g);
+  ELDER.mesh = g; ELDER.parts = parts;
+})();
+function findLessonTarget(l) {
+  const kind = l.tgt || l.kind;
+  let best = null, bd = Infinity;
+  const list = l.animal ? ANIMALS.filter(a => a.kind === l.animal && !a.dead)
+    : kind === 'stone' ? LOOSE.filter(x => !x.item || x.item === 'stone')
+    : kind === 'flint' ? LOOSE.filter(x => x.item === 'flint')
+    : kind === 'kelp' ? KELP.filter(k => k.cool <= 0)
+    : REEDS.filter(r => r.kind === kind && r.alive);
+  for (const c of list) {
+    const d = Math.hypot(P.x - c.x, P.z - c.z);
+    if (d < bd) { bd = d; best = c; }
+  }
+  return best;
+}
+// приветствия выучивается сама при разговоре, без приноса предметов
+const GREETINGS = [
+  { w: 'bonjou', ru: 'здравствуй' }, { w: 'kijan ou ye?', ru: 'как дела?' }, { w: 'mèsi', ru: 'спасибо' },
+  { w: 'orevwa', ru: 'до свидания' }, { w: 'wi', ru: 'да' }, { w: 'non', ru: 'нет' },
+  { w: 'lanmè', ru: 'море' }, { w: 'gwo wòch', ru: 'большой камень' }, { w: 'fè', ru: 'железо' }, { w: 'kwiv', ru: 'медь' },
+  { w: 'lò', ru: 'золото' }, { w: 'bezwen', ru: 'нужно' }, { w: 'echanj', ru: 'обмен' }, { w: 'pote', ru: 'принеси' }, { w: 'mwen pa vle', ru: 'не хочу' }
+];
+function learnGreeting() {
+  const g = GREETINGS.find(x => !learned.has(x.w));
+  if (!g) return;
+  learned.add(g.w);
+  toast(`Выучено: ${g.w} — ${g.ru}`);
+}
+function startLesson() {
+  if (elderLesson) { toast(`Сначала выполни: принеси ${elderLesson.ru}`); return; }
+  const pending = ELDER_LESSONS.filter(l => !learned.has(l.w)).sort(() => Math.random() - .5);
+  for (const l of pending) {
+    const t = findLessonTarget(l);
+    if (!t) continue;
+    const marker = new THREE.Mesh(new THREE.SphereGeometry(.25, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: .8 }));
+    marker.position.set(t.x, H(t.x, t.z) + 1.2, t.z);
+    scene.add(marker);
+    elderLesson = { ...l, tx: t.x, tz: t.z, marker };
+    toast(`Старец указывает на: ${l.ru}`);
+    return;
+  }
+  if (ELDER_LESSONS.every(l => learned.has(l.w))) toast('Старец больше ничему не учит');
+  else toast('Старец не видит подходящих предметов рядом');
+}
+function learnWord(l) {
+  learned.add(l.w);
+  scene.remove(l.marker);
+  elderLesson = null;
+  toast(`Выучено слово: ${l.w} — ${l.ru}`);
+}
+function openElder() {
+  tradeBox.style.display = 'flex';
+  trTitle.textContent = 'Старец';
+  setTradeButtons('elder');
+  showLine(trTalk, 'Старец кивает и показывает пальцем.\n', 3);
+  learnGreeting();
+  startLesson();
+}
+// жёлтая стрелка в интерфейсе: куда идти и что просит старец
+function updateElderArrow() {
+  const el = document.getElementById('elderArrow');
+  if (!el) return;
+  if (!elderLesson) { el.style.display = 'none'; return; }
+  const dx = elderLesson.tx - P.x, dz = elderLesson.tz - P.z;
+  const dist = Math.hypot(dx, dz);
+  const rX = Math.cos(P.yaw), rZ = -Math.sin(P.yaw), fX = -Math.sin(P.yaw), fZ = -Math.cos(P.yaw);
+  const rel = Math.atan2(dx * rX + dz * rZ, dx * fX + dz * fZ);
+  el.style.display = 'flex';
+  el.querySelector('.arr').style.transform = `rotate(${rel}rad)`;
+  el.querySelector('.txt').textContent = `Старец просит: ${elderLesson.ru} · ${Math.round(dist)} м`;
+}
+function updateElder() {
+  if (!ELDER.mesh) return;
+  updateElderArrow();
+  if (elderLesson) {
+    ELDER.mesh.rotation.y = Math.atan2(elderLesson.tx - ELDER.x, elderLesson.tz - ELDER.z);
+    ELDER.parts.arms[1].rotation.x = -1.45;
+  } else ELDER.parts.arms[1].rotation.x = 0;
+}
+
+// ---------- Юго-запад: камни, кремни и звери, как на основном ----------
+(function swLoose() {
+  const sg = jitterGeo(new THREE.IcosahedronGeometry(.34, 1), .3), sm = mat(0x6e6c66);
+  const fg = new THREE.TetrahedronGeometry(.14);
+  let stones = 0, flints = 0;
+  for (let t = 0; t < 4000 && (stones < 70 || flints < 30); t++) {
+    const p = swSpot(6);
+    if (!p) break;
+    const y = swH(p.x, p.z);
+    if (stones < 70) {
+      const mesh = new THREE.Mesh(sg, sm);
+      mesh.position.set(p.x, y + .1, p.z);
+      mesh.rotation.set(rnd(0, 3), rnd(0, 3), rnd(0, 3));
+      scene.add(mesh); LOOSE.push({ x: p.x, z: p.z, mesh }); stones++;
+    } else if (flints < 30) {
+      const mesh = new THREE.Mesh(fg, FLINT_M);
+      mesh.position.set(p.x, y + .05, p.z);
+      mesh.rotation.set(rnd(0, 3), rnd(0, 3), rnd(0, 3));
+      scene.add(mesh); LOOSE.push({ x: p.x, z: p.z, mesh, item: 'flint' }); flints++;
+    }
+  }
+})();
+(function spawnSWAnimals() {
+  for (let i = 0; i < 6; i++) {
+    const p = swSpot(6);
+    if (p) ANIMALS.push({ kind: 'crab', mesh: makeCrab2(p.x, p.z), x: p.x, z: p.z, hx: p.x, hz: p.z, hits: 0, fleeT: 0, wT: 1, vx: 0, vz: 0, dead: false });
+  }
+  for (let i = 0; i < 2; i++) {
+    const p = swSpot(6);
+    if (p) ANIMALS.push({ kind: 'croc', mesh: makeCroc2(p.x, p.z), x: p.x, z: p.z, hits: 0, biteT: 0, dead: false });
+  }
+  for (let i = 0; i < 2; i++) {
+    const p = swSpot(6);
+    if (p) ANIMALS.push({ kind: 'boar', mesh: makeBoar(p.x, p.z), x: p.x, z: p.z, hx: p.x, hz: p.z, leash: 25, hits: 0, aggro: false, state: 'roam', cd: 0, biteT: 0, zig: 0, wT: 1, vx: 0, vz: 0, dead: false });
+  }
+})();
+
+// ---------- Рынок в деревне: 12–16, обмен золота, курильщики ----------
+const MK = { x: LAKE.x + 90, z: LAKE.z };
+const MK_V = [];
+const PUFFS = [];
+function marketOpenNow() { const h = dayT * 24; return h >= 12 && h < 16; }
+(function buildMarket() {
+  const y = swH(MK.x, MK.z);
+  const wood = new THREE.MeshLambertMaterial({ color: 0x6b4a2b });
+  const cloth = new THREE.MeshLambertMaterial({ color: 0xb08a4a });
+  for (let i = 0; i < 3; i++) {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(2.2, .9, 1.2), wood);
+    t.position.set(MK.x - 4 + i * 4, y + .45, MK.z + (i % 2 ? 2 : -2));
+    scene.add(t);
+  }
+  for (const [px, pz] of [[-6, -3], [6, -3], [-6, 3], [6, 3]]) {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, 2.6, 5), wood);
+    p.position.set(MK.x + px, y + 1.3, MK.z + pz);
+    scene.add(p);
+  }
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(14, .12, 8), cloth);
+  roof.position.set(MK.x, y + 2.6, MK.z);
+  scene.add(roof);
+})();
+(function spawnMarketVisitors() {
+  const skin = new THREE.MeshLambertMaterial({ color: 0x7a4a2c });
+  const colors = [0x3a5a7a, 0x8a4a2a, 0xb08a4a, 0x4a6a3a, 0x6b5139, 0x7a7770, 0x5e5b3a, 0x9b8b70];
+  for (let i = 0; i < 8; i++) {
+    const g = new THREE.Group();
+    const cloth = new THREE.MeshLambertMaterial({ color: colors[i] });
+    const parts = buildVillager(g, cloth, skin);
+    const seller = i < 3;
+    const smoker = i === 3 || i === 6;
+    const v = { mesh: g, parts, seller, smoker, puffT: rnd(0, 1.5), x: MK.x + rnd(-8, 8), z: MK.z + rnd(-7, 7), vx: 0, vz: 0, wT: rnd(1, 4) };
+    if (seller) { v.x = MK.x - 4 + i * 4; v.z = MK.z + (i % 2 ? 2 : -2) + 1.5; }
+    if (smoker) {
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .55, 5), new THREE.MeshLambertMaterial({ color: 0xc8b070 }));
+      stem.position.set(.1, 1.5, .45); stem.rotation.x = Math.PI / 2; g.add(stem);
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(.05, .03, .1, 7), new THREE.MeshLambertMaterial({ color: 0x8a4a2a }));
+      bowl.position.set(.1, 1.5, .2); g.add(bowl);
+      const ember = new THREE.Mesh(new THREE.SphereGeometry(.02, 4, 3), new THREE.MeshBasicMaterial({ color: 0xff7a1a }));
+      ember.position.set(.1, 1.56, .2); g.add(ember);
+    }
+    g.visible = false;
+    scene.add(g);
+    MK_V.push(v);
+  }
+})();
+function spawnPuff(v) {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(.07, 6, 4), new THREE.MeshBasicMaterial({ color: 0xdddddd, transparent: true, opacity: .5, depthWrite: false }));
+  m.position.copy(v.mesh.localToWorld(new THREE.Vector3(.08, 1.6, .3)));
+  scene.add(m);
+  PUFFS.push({ m, life: 2 });
+}
+function updateMarket(dt) {
+  const open = marketOpenNow(), now = performance.now() * .001;
+  for (const v of MK_V) {
+    v.mesh.visible = open;
+    if (!open) continue;
+    if (!v.seller) {
+      v.wT -= dt;
+      if (v.wT <= 0) {
+        v.wT = rnd(2, 5);
+        const a = Math.random() * 6.28, m = Math.random() < .6;
+        v.vx = m ? Math.cos(a) * .6 : 0; v.vz = m ? Math.sin(a) * .6 : 0;
+      }
+      const nx = v.x + v.vx * dt, nz = v.z + v.vz * dt;
+      if (Math.hypot(nx - MK.x, nz - MK.z) < 11) { v.x = nx; v.z = nz; } else { v.vx = 0; v.vz = 0; }
+    }
+    const moving = Math.hypot(v.vx, v.vz) > 0;
+    v.mesh.position.set(v.x, swH(v.x, v.z), v.z);
+    if (moving) v.mesh.rotation.y = Math.atan2(v.vx, v.vz);
+    const sw = Math.sin(now * 5 + v.x) * (moving ? .45 : 0);
+    v.parts.legs[0].rotation.x = sw; v.parts.legs[1].rotation.x = -sw;
+    v.parts.arms[0].rotation.x = -sw * .7; v.parts.arms[1].rotation.x = sw * .7;
+    if (v.smoker) { v.puffT -= dt; if (v.puffT <= 0) { v.puffT = 1.6; spawnPuff(v); } }
+  }
+  for (let i = PUFFS.length - 1; i >= 0; i--) {
+    const p = PUFFS[i];
+    p.life -= dt;
+    p.m.position.y += dt * .4; p.m.position.x += dt * .1;
+    p.m.material.opacity = Math.max(0, p.life / 2) * .5;
+    if (p.life <= 0) { scene.remove(p.m); PUFFS.splice(i, 1); }
+  }
+}
+const marketBox = document.getElementById('marketBox'), mkStatus = document.getElementById('mkStatus');
+function openMarket() {
+  marketBox.style.display = 'flex';
+  const h = dayT * 24;
+  mkStatus.textContent = marketOpenNow() ? 'Рынок открыт до 16:00' : 'Рынок закрыт. Работает с 12:00 до 16:00';
+}
+function closeMarket() { marketBox.style.display = 'none'; }
+function doMarket(item, n) {
+  if (!marketOpenNow()) { toast('Рынок закрыт (12–16)'); return; }
+  if (!infGold && countItem('raw_gold') < 1) { toast('Нужно золото'); return; }
+  if (!INV.some(s => !s) && !INV.some(s => s && s.id === item)) { toast('Инвентарь полон'); return; }
+  if (!infGold) consume('raw_gold', 1);
+  addItem(item, n);
+  toast(`Обмен: 1 золото → ${n} ${ITEM_NAMES[item]}`);
+  renderInv();
+}
+[['mkIron', 'raw_iron', 3], ['mkCopper', 'raw_copper', 2], ['mkTea', 'tea_leaf', 40], ['mkTobacco', 'tobacco_leaf', 2], ['mkCharcoal', 'charcoal', 2]].forEach(([id, item, n]) => {
+  document.getElementById(id).addEventListener('pointerdown', e => { e.stopPropagation(); doMarket(item, n); });
+});
+let infGold = false;
+document.getElementById('cheatGold').addEventListener('pointerdown', e => {
+  e.stopPropagation();
+  infGold = !infGold;
+  e.currentTarget.textContent = infGold ? 'Бесконечное золото: вкл' : 'Бесконечное золото: выкл';
+});
+document.getElementById('mkClose').addEventListener('pointerdown', e => { e.stopPropagation(); closeMarket(); });
+
+const PIPE_PRICE = 2;
+let calmUntil = 0;
+function smokePipe() {
+  if (countItem('tobacco_leaf') < 1) { toast('Нужны листья табака'); return; }
+  consume('tobacco_leaf', 1);
+  fear = Math.max(0, fear - 30);
+  calmUntil = performance.now() + 60000;
+  toast('Трубка: страх уменьшен, и почти не боишься ещё минуту');
+  renderInv();
+}
+document.getElementById('mkPipe').addEventListener('pointerdown', e => {
+  e.stopPropagation();
+  if (!marketOpenNow()) { toast('Рынок закрыт (12–16)'); return; }
+  if (!infGold && countItem('raw_gold') < PIPE_PRICE) { toast('Нужно 2 золота'); return; }
+  if (!INV.some(s => !s)) { toast('Инвентарь полон'); return; }
+  if (!infGold) consume('raw_gold', PIPE_PRICE);
+  addItem('pipe', 1);
+  toast('Куплена трубка из глины и тростника');
+  renderInv();
+});
+
+// ---------- Шалаш игрока: вход, дверь, сон внутри ----------
+let insideHut = null;
+function foreignRegion(x, z) {
+  if (z < -400) return 'N';
+  if (x < -250 && z > 100) return 'SW';
+  return null;
+}
+function nearestHut() {
+  let best = null, bd = 3.5;
+  for (const b of BUILDINGS) {
+    if (b.kind !== 'hut') continue;
+    const d = Math.hypot(P.x - b.x, P.z - b.z);
+    if (d < bd) { bd = d; best = b; }
+  }
+  return best;
+}
+function setHutDoor(o, open) {
+  o.doorOpen = open;
+  const ch = o.mesh.children;
+  const L = ch[ch.length - 2], R = ch[ch.length - 1];
+  if (L && R) { L.rotation.y = open ? 1.3 : 0; R.rotation.y = open ? -1.3 : 0; }
+}
+function enterHut(o) {
+  if (o.doorOpen === undefined) setHutDoor(o, true);
+  if (o.doorOpen === false) { toast('Вход закрыт — изнутри он открывается'); return; }
+  insideHut = o;
+  hutBoxOpen = true;
+  P.x = o.x; P.z = o.z;
+  refreshHutBox();
+}
+function leaveHut() {
+  const o = insideHut;
+  if (!o) return;
+  if (o.doorOpen === false) { toast('Сначала открой вход'); return; }
+  P.x = o.x; P.z = o.z + 2.6;
+  if (o.candleObj) { scene.remove(o.candleObj); o.candleObj = null; o.candle = false; }
+  insideHut = null;
+  refreshHutBox();
+}
+function hutSleep() {
+  if (!insideHut) { toast('Спать можно только внутри шалаша'); return; }
+  if (insideHut.doorOpen !== false) { toast('Сначала закрой вход'); return; }
+  const since = gameHours - lastSleepAt;
+  if (since < 12) { toast(`Пока не хочется спать (ещё ${(12 - since).toFixed(1)} ч)`); return; }
+  const h = 6 + Math.random() * 3;
+  dayT = (dayT + h / 24) % 1;
+  gameHours += h;
+  lastSleepAt = gameHours;
+  toast(`Проснулся в шалаше (+${h.toFixed(1)} ч)`);
+}
+const hutBox = document.getElementById('hutBox');
+let hutBoxOpen = true;
+function refreshHutBox() {
+  const mine = document.getElementById('hutMine');
+  if (!insideHut) { hutBox.style.display = 'none'; mine.style.display = 'none'; return; }
+  mine.style.display = hutBoxOpen ? 'none' : '';
+  if (!hutBoxOpen) { hutBox.style.display = 'none'; return; }
+  document.getElementById('hutCandle').style.display = insideHut.candle ? 'none' : '';
+  const open = insideHut.doorOpen !== false;
+  document.getElementById('hutClose').style.display = open ? '' : 'none';
+  document.getElementById('hutOpen').style.display = open ? 'none' : '';
+  document.getElementById('hutSleep').style.display = open ? 'none' : '';
+  document.getElementById('hutLeave').style.display = open ? '' : 'none';
+  hutBox.style.display = 'flex';
+}
+document.getElementById('hutClose').addEventListener('pointerdown', e => { e.stopPropagation(); if (insideHut) { setHutDoor(insideHut, false); refreshHutBox(); toast('Вход задвинут'); } });
+document.getElementById('hutOpen').addEventListener('pointerdown', e => { e.stopPropagation(); if (insideHut) { setHutDoor(insideHut, true); refreshHutBox(); toast('Вход раздвинут'); } });
+document.getElementById('hutSleep').addEventListener('pointerdown', e => { e.stopPropagation(); hutSleep(); });
+document.getElementById('hutLeave').addEventListener('pointerdown', e => { e.stopPropagation(); leaveHut(); });
+document.getElementById('hutX').addEventListener('pointerdown', e => { e.stopPropagation(); hutBoxOpen = false; refreshHutBox(); });
+document.getElementById('hutMine').addEventListener('pointerdown', e => { e.stopPropagation(); hutBoxOpen = true; refreshHutBox(); });
+document.getElementById('hutCandle').addEventListener('pointerdown', e => { e.stopPropagation(); lightCandle(); });
+const CANDLE_WAX_TEX = paintTex(ctx => {
+  ctx.fillStyle = '#f0ebe0'; ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 120; i++) {
+    ctx.fillStyle = Math.random() < 0.5 ? 'rgba(220,210,190,0.35)' : 'rgba(180,160,130,0.2)';
+    ctx.fillRect(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 6, 8 + Math.random() * 20);
+  }
+  // потёки воска
+  for (let i = 0; i < 8; i++) {
+    const x = 40 + Math.random() * 176;
+    ctx.fillStyle = 'rgba(255,255,245,0.45)';
+    ctx.beginPath();
+    ctx.moveTo(x, 20); ctx.quadraticCurveTo(x + 6, 120, x - 4, 240);
+    ctx.lineTo(x + 10, 240); ctx.quadraticCurveTo(x + 14, 120, x + 8, 20);
+    ctx.fill();
+  }
+});
+function lightCandle() {
+  const o = insideHut;
+  if (!o || o.candle) return;
+  o.candle = true;
+  const y = H(o.x, o.z), g = new THREE.Group();
+  const wax = new THREE.Mesh(
+    new THREE.CylinderGeometry(.05, .055, .3, 8),
+    new THREE.MeshStandardMaterial({ map: CANDLE_WAX_TEX, color: 0xf2efe0, roughness: 0.85, metalness: 0 })
+  );
+  wax.position.set(o.x, y + .15, o.z); g.add(wax);
+  // фитиль
+  const wick = new THREE.Mesh(
+    new THREE.CylinderGeometry(.008, .008, .06, 4),
+    new THREE.MeshLambertMaterial({ color: 0x2a2218 })
+  );
+  wick.position.set(o.x, y + .32, o.z); g.add(wick);
+  // пламя (тусклее)
+  const fl = new THREE.Mesh(
+    new THREE.SphereGeometry(.04, 6, 4),
+    new THREE.MeshBasicMaterial({ color: 0xffb060, transparent: true, opacity: 0.85 })
+  );
+  fl.position.set(o.x, y + .36, o.z); g.add(fl);
+  // свет в 1.5 раза тусклее: 1.4 → ~0.93, радиус чуть меньше
+  const pl = new THREE.PointLight(0xffb060, 0.93, 7);
+  pl.position.set(o.x, y + .75, o.z); g.add(pl);
+  scene.add(g);
+  o.candleObj = g;
+  toast('Свеча горит, пока ты в шалаше');
+  refreshHutBox();
+}
 
 // ---------- Камера и управление ----------
 const keys = {}, mv = { x: 0, y: 0 };
@@ -4095,7 +5016,7 @@ addEventListener('resize', () => {
 let hudTxt = '', last = performance.now();
 const ST = { hp: 100, food: 100, water: 100 };
 // бег: удерживаем кнопку или Shift; стамина тратится на бег и восстанавливается в покое
-let stamina = 100, runHeld = false, running = false;
+let stamina = 100, runHeld = false, running = false, exhausted = false;
 const btnRunEl = document.getElementById('btnRun');
 btnRunEl.addEventListener('pointerdown', e => { runHeld = true; btnRunEl.style.background = '#9be05a'; });
 const endRunBtn = () => { runHeld = false; btnRunEl.style.background = ''; };
@@ -4107,18 +5028,19 @@ function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
 
   const moving = Math.hypot(mv.x, mv.y) > .1 || keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD;
-  running = (runHeld || keys.ShiftLeft) && moving && stamina > 0;
+  if (stamina <= 0) exhausted = true; else if (stamina >= 30) exhausted = false; // запыхался — бежать можно снова только с 30 стамины
+  running = (runHeld || keys.ShiftLeft) && moving && !exhausted && stamina > 0;
   if (running) stamina = Math.max(0, stamina - 15 * dt);
   else stamina = Math.min(100, stamina + 12 * dt);
-  const ix = riding ? 0 : mv.x + (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
-  const iz = riding ? 0 : -mv.y + (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
+  const ix = riding || insideHut ? 0 : mv.x + (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+  const iz = riding || insideHut ? 0 : -mv.y + (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
   const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
   let wx = rx * ix + fx * iz, wz = rz * ix + fz * iz;
   const len = Math.hypot(wx, wz);
   if (len > 1) { wx /= len; wz /= len; }
   if (len > 0) {
     // движение по осям отдельно: у препятствия персонаж скользит вдоль него
-    const spd = flyOn ? 12 : running ? 9 : SPEED;
+    const spd = (flyOn ? 12 : running ? 9 : SPEED) * (wearLeather ? 0.9 : 1) * (wearChain ? 0.75 : 1);
     const nx = P.x + wx * spd * dt, nz = P.z + wz * spd * dt;
     if (flyOn || ok(nx, P.z)) P.x = nx;
     if (flyOn || ok(P.x, nz)) P.z = nz;
@@ -4127,9 +5049,9 @@ function frame(now) {
   // ---- выживание ----
   if (!godMode) {
     foodT += dt;
-    if (foodT >= 40) { foodT -= 40; ST.food = Math.max(0, ST.food - 10); }
+    if (foodT >= 60) { foodT -= 60; ST.food = Math.max(0, ST.food - 10); }
     waterT += dt;
-    if (waterT >= 40) { waterT -= 40; ST.water = Math.max(0, ST.water - 14); }
+    if (waterT >= 60) { waterT -= 60; ST.water = Math.max(0, ST.water - 14); }
     if (ST.food === 0) {
       starveT += dt;
       if (starveT >= 7) { starveT -= 7; ST.hp = Math.max(0, ST.hp - 10); }
@@ -4139,17 +5061,19 @@ function frame(now) {
   }
 
   // ---- ночной холод ----
-  // тепло: горящий мангал рядом ИЛИ крыша над головой
-  let warm = false;
-  for (const b of BUILDINGS) {
-    if (b.kind === 'brazier' && b.fuel > 0 && Math.hypot(P.x - b.x, P.z - b.z) < 5.5) { warm = true; break; }
-    if (b.kind === 'roof' && Math.abs(P.x - b.x) < GRID * 0.55 && Math.abs(P.z - b.z) < GRID * 0.55) { warm = true; break; }
+  // тепло: внутри шалаша, мангал, крыша
+  let warm = !!insideHut;
+  if (!warm) {
+    for (const b of BUILDINGS) {
+      if (b.kind === 'brazier' && b.fuel > 0 && Math.hypot(P.x - b.x, P.z - b.z) < 5.5) { warm = true; break; }
+      if (b.kind === 'roof' && Math.abs(P.x - b.x) < GRID * 0.55 && Math.abs(P.z - b.z) < GRID * 0.55) { warm = true; break; }
+    }
   }
   const nfx = document.getElementById('nightFx');
   if (nfx) nfx.classList.toggle('cold', nightLevel > 0.4 && !warm);
-  // рядом с огнём или крышей тьма слабее
   if (nfx) nfx.style.filter = warm && nightLevel > 0.3 ? 'opacity(.3)' : '';
-  if (!godMode && nightLevel > 0.55 && !warm) {
+  // внутри шалаша холод не бьёт
+  if (!godMode && nightLevel > 0.55 && !warm && !wearLeather && !insideHut) {
     coldT += dt;
     if (coldT >= 8) {
       coldT -= 8;
@@ -4184,7 +5108,7 @@ function frame(now) {
   accFurn += dt;
   if (accFurn >= 0.1) { updateFurniture(accFurn); accFurn = 0; }
   accMech += dt;
-  if (accMech >= 0.1) { updateMech(); accMech = 0; }
+  if (accMech >= 0.1) { updateMech(); updateElder(); updateMarket(0.1); accMech = 0; }
   accAudio += dt;
   if (accAudio >= 0.2) { audioTick(accAudio); accAudio = 0; }
 
